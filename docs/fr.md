@@ -64,7 +64,10 @@ ne donne aucun retard.
 **Alertes** : les avis des lignes du Regional Rail dont la gare a montré des
 trains (ou des lignes de votre filtre), et des lignes de bus ou de tram des
 horaires de l'arrêt (ou de votre filtre). La première lecture d'une gare ou
-d'un arrêt les apprend seulement.
+d'un arrêt les apprend seulement, de même que la première lecture d'une ligne
+rencontrée plus tard (un train d'une autre ligne, une ligne nouvelle dans les
+horaires) : une alerte en vigueur depuis des jours n'est jamais annoncée comme
+nouvelle.
 
 ## Réglages
 
@@ -99,8 +102,14 @@ modeste :
   réponse inattendue met ce type de requête en pause (1 ou 2 minutes,
   doublées à chaque fois, jusqu'à 6 heures, plus longtemps si SEPTA le demande
   par `Retry-After`), gardée après un redémarrage ;
+- une gare, un arrêt ou une ligne n'est jamais redemandé avant l'intervalle,
+  même quand des réponses lentes ont retardé la lecture précédente ;
+- des délais dépassés ou des erreurs réseau à la suite retiennent ce type de
+  requête (2 minutes, doublées à chaque fois, jusqu'à 30 minutes) ; toute
+  réponse y met fin ;
+- quand plus de 6 lignes sont dues, leurs retards sont lus à tour de rôle ;
 - une gare ou un arrêt que SEPTA ne connaît pas n'est redemandé qu'après 30
-  minutes ;
+  minutes ; les autres sont lus comme d'habitude ;
 - une réponse dont l'heure diffère de plus de 5 minutes de l'horloge de la
   machine n'est pas utilisée (réglez l'horloge de la machine).
 
@@ -111,7 +120,9 @@ alerte, une suspension, une déviation ou un avis d'une ligne suivie apparaît
 pour la première fois (10 au plus par lecture). Ses variables : le texte, la
 ligne, le type et un identifiant. Un avis est reconnu à son texte : un avis
 dont le texte change est un nouvel avis. Les avis déjà vus sont gardés dans
-/data 7 jours.
+/data 7 jours (500 au plus par gare ou arrêt). Le déclencheur ne part qu'une
+fois l'avis écrit dans /data : si /data ne peut pas être écrit, il attend la
+lecture suivante des alertes, et un redémarrage ne le relance jamais.
 
 Les compteurs servent aussi aux déclencheurs classiques : « Départs (30 min) »
 égal à 0, « Alertes, déviations, avis » au-dessus de 0.
@@ -125,7 +136,7 @@ Rail).
 
 ## Données et licence
 
-Les données viennent de l'API ouverte de SEPTA (`www3.septa.org/api`), sous
-la licence de sa page développeurs (un droit non exclusif, limité et
-révocable, sans garantie ; aucun usage des marques de SEPTA). SEPTA peut
-changer ou arrêter cette API à tout moment.
+Les données viennent de l'API ouverte de SEPTA (`www3.septa.org/api`). Sa
+page développeurs l'offre gratuitement, telle quelle et sans garantie,
+révocable à tout moment, sans usage des marques de SEPTA. SEPTA peut changer
+ou arrêter cette API à tout moment.

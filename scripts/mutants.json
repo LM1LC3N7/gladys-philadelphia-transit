@@ -2,8 +2,8 @@
   {
     "name": "request gap ignored",
     "file": "src/app.js",
-    "from": "this.lastRequestMono + REQUEST_GAP - this.monotonic()",
-    "to": "this.lastRequestMono - this.monotonic()"
+    "from": "this.lastRequestMono + REQUEST_GAP,",
+    "to": "this.lastRequestMono,"
   },
   {
     "name": "unknown id pauses the endpoint",
@@ -122,8 +122,8 @@
   {
     "name": "vehicle routes not bounded",
     "file": "src/app.js",
-    "from": "routes.slice(0, VEHICLE_ROUTES_MAX)",
-    "to": "routes"
+    "from": "order.slice(0, VEHICLE_ROUTES_MAX)",
+    "to": "order"
   },
   {
     "name": "vehicles of far trips read",
@@ -146,14 +146,14 @@
   {
     "name": "first alerts read announces",
     "file": "src/app.js",
-    "from": "const fresh = baseline ? [] :",
-    "to": "const fresh = false ? [] :"
+    "from": "    const fresh = baseline\n      ? []\n      :",
+    "to": "    const fresh ="
   },
   {
     "name": "seen notices announced again",
     "file": "src/app.js",
-    "from": "notices.filter((n) => seen[n.id] === undefined)",
-    "to": "notices"
+    "from": "seen[n.id] === undefined && !learnOnly.has(n.id)",
+    "to": "!learnOnly.has(n.id)"
   },
   {
     "name": "old timetable used forever",
@@ -236,8 +236,8 @@
   {
     "name": "unreadable train skipped",
     "file": "src/septa.js",
-    "from": "if (!train) return { ok: false, kind: 'unreadable' };",
-    "to": "if (!train) continue;"
+    "from": "          return { ok: false, kind: 'unreadable' };\n        }\n",
+    "to": "          continue;\n        }\n"
   },
   {
     "name": "list length not bounded",
@@ -274,5 +274,77 @@
     "file": "src/store.js",
     "from": "if (size > MAX_STATE_BYTES) return { status: 'unreadable', data: {} };",
     "to": ""
+  },
+  {
+    "name": "400 body read only when typed JSON",
+    "file": "src/septa.js",
+    "from": "      if (response.status === 400) {",
+    "to": "      if (response.status === 400 && json) {"
+  },
+  {
+    "name": "events sent before the save ends",
+    "file": "src/app.js",
+    "from": "const saved = this.storeStatus === 'unreadable' ? true : await this.persist();",
+    "to": "const saved = true;\n    this.persist();"
+  },
+  {
+    "name": "events sent after a failed save",
+    "file": "src/app.js",
+    "from": "    if (!saved) {\n",
+    "to": "    if (false) {\n"
+  },
+  {
+    "name": "seen ids not bounded to 500",
+    "file": "src/app.js",
+    "from": "      .slice(0, SEEN_MAX),\n",
+    "to": ""
+  },
+  {
+    "name": "seen ids kept past 7 days",
+    "file": "src/app.js",
+    "from": "      .filter(([, when]) => wall - when <= SEEN_KEEP)\n",
+    "to": ""
+  },
+  {
+    "name": "events per read not bounded",
+    "file": "src/app.js",
+    "from": "fresh.slice(0, SCENE_EVENTS_PER_READ)",
+    "to": "fresh"
+  },
+  {
+    "name": "a line met later announces its old alerts",
+    "file": "src/app.js",
+    "from": "seen[n.id] === undefined && !learnOnly.has(n.id)",
+    "to": "seen[n.id] === undefined"
+  },
+  {
+    "name": "same station asked sooner than the interval",
+    "file": "src/app.js",
+    "from": "sameUrl + this.interval",
+    "to": "-Infinity"
+  },
+  {
+    "name": "no backoff on timeouts or network errors",
+    "file": "src/app.js",
+    "from": "    if (entry.count >= 2) {\n",
+    "to": "    if (false) {\n"
+  },
+  {
+    "name": "vehicle routes never rotate",
+    "file": "src/app.js",
+    "from": "const first = this.vehiclesOffset % routes.length;",
+    "to": "const first = 0;"
+  },
+  {
+    "name": "a canceled train without time hides the station",
+    "file": "src/septa.js",
+    "from": "          if (isObject(item) && readRailStatus(item.status).canceled) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "merge of /data loses the ids seen in memory",
+    "file": "src/app.js",
+    "from": "      if (m && m.fingerprint === memFingerprints.get(key)) {\n",
+    "to": "      if (false) {\n"
   }
 ]

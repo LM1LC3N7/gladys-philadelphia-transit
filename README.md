@@ -32,9 +32,9 @@ node scripts/mutants.mjs   # mutation check of the guards (memcap)
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the architecture and the rules, and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the SEPTA license.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the conditions of the SEPTA API.
 
 ## License
 
-Apache-2.0 (the code). The SEPTA answers kept in `test/fixtures` are SEPTA
-data, not covered by this license.
+Apache-2.0 (the code). No SEPTA data is kept in this repository: the test
+fixtures are synthetic (invented values in the shape of the answers).

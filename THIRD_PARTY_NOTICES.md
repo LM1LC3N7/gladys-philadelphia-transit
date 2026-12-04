@@ -6,18 +6,16 @@ The integration reads, at run time, four endpoints of the SEPTA open API (`https
 the official Swagger specification "SEPTA Developers" 1.0.2, `https://api.septa.org/apidoc.json`, read on
 2026-12-04): `Arrivals`, `BusSchedules`, `TransitView` and `Alerts`. No key and no account are needed.
 
-The SEPTA developer page (https://www3.septa.org/developer/, read on 2026-12-04) holds the SEPTA LICENSE AGREEMENT:
-a non-exclusive, limited and revocable right to use, reproduce and redistribute the data, provided "as is" and "as
-available" without warranty; no use of SEPTA's trademarks and copyrighted materials for any commercial or
-profit-making use; SEPTA may alter or stop providing the data, institute a fee, or modify or revoke the agreement at
-any time. Accordingly: the integration is unofficial and not affiliated with SEPTA, its name and cover carry no SEPTA
-mark, logo nor colors, it is free and non-commercial, and each user reads the API from their own Gladys.
+Conditions of the SEPTA developer page for this API (https://www3.septa.org/developer/, read on 2026-12-04), and
+only those: the API is offered free of charge; SEPTA may change, stop or revoke it at any time (revocable); it is
+provided as is, without warranty; SEPTA's trademarks are not to be used. Accordingly: the integration is unofficial
+and not affiliated with SEPTA, its name and cover carry no SEPTA mark, logo nor colors, it is free and
+non-commercial, and each user reads the API from their own Gladys. The SEPTA data read at run time is not covered by
+the Apache License of this repository.
 
-The files of `test/fixtures/` (`arrivals-jefferson-live.json`, `schedule-stop-359-live.json`,
-`vehicles-route-17-live.json`, and `alerts-live.json`, a subset of the routes of one answer) are answers of the SEPTA
-API captured on 2026-12-04. They are SEPTA data, **not covered by the Apache License** of this repository, and
-redistributed under the agreement above (revocable). They serve the tests only and are not shipped in the Docker
-image.
+No SEPTA data is kept in this repository: the files of `test/fixtures/` are synthetic, written from the Swagger
+specification and the shapes of the answers, with invented values (stations, trips, vehicles, texts). They serve the
+tests only and are not shipped in the Docker image.
 
 No code of SEPTA is used: the client is written from the Swagger specification and from the observed answers.
 

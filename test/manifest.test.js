@@ -21,7 +21,7 @@ import { LANGUAGES, normalizeConfig, watchKeys } from '../src/config.js';
 import { readAlerts } from '../src/septa.js';
 import { buildDevices } from '../src/devices.js';
 import { sceneData } from '../src/app.js';
-import { ALERTS_LIVE } from './helpers/setup.js';
+import { ALERTS_SAMPLE } from './helpers/setup.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('gladys-assistant-integration.json'));
@@ -93,8 +93,15 @@ test('SEPTA license: no SEPTA mark in the name, no affiliation claimed', () => {
     assert.match(read(file), /as is/i, file);
   }
   assert.match(read('docs/fr.md'), /sans lien avec/i);
-  assert.match(read('THIRD_PARTY_NOTICES.md'), /not covered by the Apache License/);
-  assert.match(read('THIRD_PARTY_NOTICES.md'), /revocable/);
+  const notices = read('THIRD_PARTY_NOTICES.md');
+  assert.match(notices, /not covered by\s+the Apache License/);
+  // Only the conditions of the developer page for the API: free, revocable,
+  // without warranty, no SEPTA mark; no SEPTA data redistributed.
+  for (const term of [/free of charge/, /revocable/, /without warranty/, /trademarks/]) {
+    assert.match(notices, term);
+  }
+  assert.doesNotMatch(notices, /LICENSE AGREEMENT|redistribut/i);
+  assert.match(notices, /No SEPTA data is kept in this repository/);
 });
 
 test('the cover is an 800 x 534 PNG', () => {
@@ -195,7 +202,7 @@ test('actions, scene trigger and handlers agree; read-only', () => {
 test('the scene data keys are declared (variables and fields), at most 30, flat', () => {
   const trigger = manifest.scene_triggers[0];
   const declared = new Set([...trigger.fields, ...trigger.variables].map((f) => f.key));
-  const notices = readAlerts(ALERTS_LIVE).routes.flatMap((r) =>
+  const notices = readAlerts(ALERTS_SAMPLE).routes.flatMap((r) =>
     r.notices.map((n) => ({ ...n, route: r.name })),
   );
   assert.ok(notices.length >= 5);
@@ -257,8 +264,7 @@ test('the licenses ship in the image; no name in LICENSE', () => {
   const license = read('LICENSE');
   assert.match(license, /Apache License\s+Version 2\.0/);
   assert.match(license, /Copyright \[yyyy\] \[name of copyright owner\]/);
-  const notices = read('THIRD_PARTY_NOTICES.md');
-  assert.match(notices, /SEPTA LICENSE AGREEMENT/);
+  assert.match(read('THIRD_PARTY_NOTICES.md'), /SEPTA developer page/);
 });
 
 test('the docs say what the data is not, and how it was tested', () => {

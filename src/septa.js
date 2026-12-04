@@ -5,14 +5,16 @@
 // Nothing here retries, waits or keeps state: the app paces the requests and
 // decides.
 //
-// As seen on the live service on 2026-12-04 (fixtures in test/fixtures):
+// As seen on the live service on 2026-12-04 (the synthetic fixtures of
+// test/fixtures follow these shapes, with invented data):
 //   - Arrivals: `{ "<Station> Departures: <date>": [ { Northbound: [...] },
 //     { Southbound: [...] } ] }`, local times "2026-12-04 15:55:00.000",
 //     `status` "On Time" or "4 min" (late); an unknown station answers 400
-//     `{ "error": "... valid Regional Rail station name." }`;
+//     `{ "error": "... valid Regional Rail station name." }` typed
+//     `text/html; charset=UTF-8`;
 //   - BusSchedules: `{ "<route>": [ { trip_id, DateCalender: "12/04/26
 //     03:57 pm", ... } ] }`; an unknown stop answers 400 `{ "error": ...
-//     valid stop id." }`;
+//     valid stop id." }`, typed `text/html` too;
 //   - TransitView: `{ "bus": [ { trip, late (minutes, 998/999 unknown),
 //     timestamp (epoch seconds) } ] }`, `[]` for a route without vehicles
 //     (or unknown);
@@ -98,9 +100,11 @@ export async function getJson(target, { fetchImpl = fetch, timers = globalThis }
     const type = response.headers.get('content-type') ?? '';
     const json = /\bjson\b/i.test(type);
     if (response.status !== 200) {
-      // A small JSON error body tells an unknown station or stop.
+      // A small JSON error body tells an unknown station or stop. SEPTA sends
+      // it as `text/html; charset=UTF-8` (seen live on 2026-12-04): the body
+      // of a 400 is read whatever its type, 4 KB at most, parsed or ignored.
       let body = null;
-      if (response.status === 400 && json) {
+      if (response.status === 400) {
         const text = await readBounded(response, 4096);
         try {
           body = text === null ? null : JSON.parse(text);
@@ -293,7 +297,12 @@ export function readArrivals(json) {
       if (!list) return { ok: false, kind: 'format' };
       for (const item of list) {
         const train = readTrain(item);
-        if (!train) return { ok: false, kind: 'unreadable' };
+        if (!train) {
+          // A canceled train without a time is left out alone: it never
+          // hides the other departures of the station.
+          if (isObject(item) && readRailStatus(item.status).canceled) continue;
+          return { ok: false, kind: 'unreadable' };
+        }
         if (!trains.some((t) => t.id === train.id && t.depart === train.depart)) trains.push(train);
       }
     }

@@ -23,6 +23,23 @@ the notes of the version's GitHub Release.
   timetables kept 15 minutes, alerts every 5 minutes, pauses on 429 and server
   errors kept in /data, never sooner than the interval after a restart.
 
+### Fixed
+
+- An unknown station or stop (SEPTA answers its 400 as `text/html`) no longer
+  pauses every station or stop: only that entry waits 30 minutes.
+- A line or route met after the first read no longer announces its old alerts
+  as new.
+- The "new alert" trigger fires only once /data holds the notice: never
+  twice after a restart.
+- A station, stop or route is never asked again sooner than the interval,
+  even after slow answers.
+- Timeouts and network errors in a row hold the requests back (2 to 30
+  minutes); the delays of more than 6 routes are read in turn; a canceled
+  train without a time no longer hides the other trains of its station; the
+  notices seen in memory are kept when an unreadable /data becomes readable.
+- The license notice cites only the conditions of the SEPTA developer page for
+  the API; the test fixtures are synthetic (no SEPTA data in the repository).
+
 ### Security
 
 - `ws` 8.23.1 in the lock (GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded pong replies; dependency of the

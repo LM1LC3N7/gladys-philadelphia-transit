@@ -1,5 +1,5 @@
-// The SEPTA answers read strictly, on the live captures of 2026-12-04 and on
-// edge cases; the bounded GET (size, status, Retry-After, the 400 body).
+// The SEPTA answers read strictly, on synthetic answers of the live shapes
+// (invented data) and on edge cases; the bounded GET (size, status, Retry-After, the 400 body).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,21 +17,49 @@ import {
 } from '../src/septa.js';
 import { MAX_BODY_BYTES, USER_AGENT, VERSION } from '../src/constants.js';
 import { concerning, delaysByTrip } from '../src/watch.js';
-import { ALERTS_LIVE, ARRIVALS_LIVE, SCHEDULE_LIVE, VEHICLES_LIVE, json } from './helpers/setup.js';
+import {
+  ALERTS_SAMPLE,
+  ARRIVALS_SAMPLE,
+  SCHEDULE_SAMPLE,
+  VEHICLES_SAMPLE,
+  json,
+} from './helpers/setup.js';
 
-test('Arrivals: the live capture of Jefferson Station', () => {
-  const read = readArrivals(ARRIVALS_LIVE);
+test('Arrivals: a synthetic answer of the live shape', () => {
+  const read = readArrivals(ARRIVALS_SAMPLE);
   assert.equal(read.ok, true);
-  assert.equal(read.station, 'Jefferson Station');
-  assert.equal(read.trains.length, 20);
+  assert.equal(read.station, 'Sample Station');
+  assert.equal(read.trains.length, 6);
   const first = read.trains[0];
-  assert.equal(first.id, '3542');
+  assert.equal(first.id, '9101');
   assert.equal(first.line, 'Lansdale/Doylestown');
   assert.equal(first.late, 4);
   assert.equal(first.track, '1');
+  assert.equal(first.direction, 'N');
   // 15:55 in Philadelphia (EST) is 20:55 UTC.
-  assert.equal(first.depart, Date.parse('2026-12-04T20:55:00Z'));
-  assert.ok(read.trains.every((t) => t.late !== null));
+  assert.equal(first.depart, Date.parse('2026-01-15T20:55:00Z'));
+  assert.deepEqual(
+    read.trains.map((t) => t.late),
+    [4, 0, 0, 0, 12, 1],
+  );
+});
+
+test('Arrivals: a canceled train without a time is left out alone', () => {
+  const doc = structuredClone(ARRIVALS_SAMPLE);
+  const [title] = Object.keys(doc);
+  doc[title][0].Northbound.push({
+    ...doc[title][0].Northbound[0],
+    train_id: '9999',
+    status: 'CANCELED',
+    sched_time: null,
+    depart_time: null,
+  });
+  const read = readArrivals(doc);
+  assert.equal(read.ok, true, 'the station keeps its other departures');
+  assert.equal(read.trains.length, 6);
+  // Without a time and not canceled: the answer is not readable.
+  doc[title][0].Northbound.at(-1).status = 'Suspended';
+  assert.equal(readArrivals(doc).kind, 'unreadable');
 });
 
 test('Arrivals: what is refused', () => {
@@ -68,17 +96,17 @@ test('the status of a train: on time, late, other texts unknown', () => {
   assert.equal(readRailStatus('-3 min').late, null);
 });
 
-test('BusSchedules: the live capture of stop 359; empty answers', () => {
-  const read = readSchedule(SCHEDULE_LIVE);
+test('BusSchedules: a synthetic answer of the live shape; empty answers', () => {
+  const read = readSchedule(SCHEDULE_SAMPLE);
   assert.equal(read.ok, true);
-  assert.equal(read.name, 'Market St & 6th St');
+  assert.equal(read.name, 'Sample Ave & 1st St');
   assert.deepEqual(
     read.trips.map((t) => [t.route, t.trip, new Date(t.time).toISOString()]),
     [
-      ['17', '993323', '2026-12-04T20:57:00.000Z'],
-      ['17', '993324', '2026-12-04T21:07:00.000Z'],
-      ['17', '993325', '2026-12-04T21:18:00.000Z'],
-      ['17', '993326', '2026-12-04T21:29:00.000Z'],
+      ['17', '100001', '2026-01-15T20:57:00.000Z'],
+      ['17', '100002', '2026-01-15T21:07:00.000Z'],
+      ['17', '100003', '2026-01-15T21:18:00.000Z'],
+      ['17', '100004', '2026-01-15T21:29:00.000Z'],
     ],
   );
   assert.deepEqual(readSchedule([]), { ok: true, trips: [], name: null });
@@ -88,14 +116,17 @@ test('BusSchedules: the live capture of stop 359; empty answers', () => {
   assert.equal(readSchedule('x').kind, 'format');
 });
 
-test('TransitView: the live capture of route 17; 998 is no delay; a stale position is not used', () => {
-  const read = readVehicles(VEHICLES_LIVE);
+test('TransitView: a synthetic answer of the live shape; 998 is no delay; a stale position is not used', () => {
+  const read = readVehicles(VEHICLES_SAMPLE);
   assert.equal(read.ok, true);
-  assert.equal(read.vehicles.length, 9);
-  const at = Date.parse('2026-12-04T20:47:30Z');
+  assert.equal(read.vehicles.length, 5, 'the vehicle without a trip is skipped');
+  const at = Date.parse('2026-01-15T20:47:30Z');
   const delays = delaysByTrip(read.vehicles, at);
-  assert.equal(delays.get('993319'), 19);
-  assert.equal(delays.has('993320'), false, '998: unknown');
+  assert.equal(delays.get('099999'), 19);
+  assert.equal(delays.get('100000'), 7);
+  assert.equal(delays.get('099997'), 0);
+  assert.equal(delays.has('100001'), false, '998: unknown');
+  assert.equal(delays.has('099998'), false, '999: unknown');
   assert.equal(delaysByTrip(read.vehicles, at + 11 * 60 * 1000).size, 0, 'positions too old');
   assert.deepEqual(readVehicles([]), { ok: true, vehicles: [] });
   assert.equal(readVehicles({ bus: [1] }).kind, 'format');
@@ -106,14 +137,17 @@ test('TransitView: the live capture of route 17; 998 is no delay; a stale positi
   );
 });
 
-test('Alerts: the live capture; notices with stable ids, HTML made plain', () => {
-  const read = readAlerts(ALERTS_LIVE);
+test('Alerts: a synthetic answer of the live shape; notices with stable ids, HTML made plain', () => {
+  const read = readAlerts(ALERTS_SAMPLE);
   assert.equal(read.ok, true);
   const lan = read.routes.find((r) => r.id === 'rr_route_landdoy');
   assert.equal(lan.notices[0].kind, 'alert');
-  assert.match(lan.notices[0].text, /^Outbound train #3538 is canceled/);
-  assert.doesNotMatch(lan.notices[0].text, /<|&nbsp;/);
-  const again = readAlerts(ALERTS_LIVE).routes.find((r) => r.id === 'rr_route_landdoy');
+  assert.equal(
+    lan.notices[0].text,
+    'Outbound train #9101 is canceled due to a sample equipment problem.',
+  );
+  assert.equal(lan.notices[1].text, 'Sample track work on weekends & holidays.');
+  const again = readAlerts(ALERTS_SAMPLE).routes.find((r) => r.id === 'rr_route_landdoy');
   assert.equal(again.notices[0].id, lan.notices[0].id, 'the same text, the same id');
   const bus = read.routes.find((r) => r.id === 'bus_route_17');
   assert.deepEqual(
@@ -184,6 +218,15 @@ test('getJson: User-Agent, statuses, the 400 body, the size bound before a full 
   const answers = [
     () => json({ a: 1 }, { headers: { date } }),
     () => json({ error: 'valid stop id' }, { status: 400 }),
+    // The live 400 of an unknown station: JSON typed text/html (2026-12-04).
+    () =>
+      json(
+        `\n{"error": "An invalid parameter was used. Ensure 'req1' is assigned a valid Regional Rail station name."}`,
+        { status: 400, headers: { 'content-type': 'text/html; charset=UTF-8' } },
+      ),
+    () =>
+      json('<html>Bad request</html>', { status: 400, headers: { 'content-type': 'text/html' } }),
+    () => json(`{"error":"${'x'.repeat(5000)}"}`, { status: 400 }),
     () => json({}, { status: 429, headers: { 'retry-after': '30' } }),
     () => json({}, { status: 503 }),
     () => json({}, { status: 404 }),
@@ -200,6 +243,11 @@ test('getJson: User-Agent, statuses, the 400 body, the size bound before a full 
   const missing = await getJson('https://x/b', { fetchImpl });
   assert.equal(missing.kind, 'http');
   assert.deepEqual(missing.json, { error: 'valid stop id' });
+  const html = await getJson('https://x/b2', { fetchImpl });
+  assert.equal(html.kind, 'http');
+  assert.equal(isUnknownId(html.json), true, 'the 400 body is read whatever its type');
+  assert.equal((await getJson('https://x/b3', { fetchImpl })).json, null, 'not JSON: ignored');
+  assert.equal((await getJson('https://x/b4', { fetchImpl })).json, null, 'past 4 KB: not read');
   assert.equal((await getJson('https://x/c', { fetchImpl })).retryAfter, 30000);
   assert.equal((await getJson('https://x/d', { fetchImpl })).kind, 'server');
   assert.deepEqual(

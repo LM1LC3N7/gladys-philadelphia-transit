@@ -16,12 +16,15 @@ import {
   SECOND,
   createApi,
   defaultWorld,
+  html400,
   json,
   published,
   scheduleDoc,
   setup,
   statusEn,
   trip,
+  UNKNOWN_STATION,
+  UNKNOWN_STOP,
 } from './helpers/setup.js';
 
 const R = (key) => F('rail', 1, 'suburban-station', key);
@@ -96,55 +99,50 @@ test('5xx pauses double, bounded; a Retry-After never beyond 6 h', async (t) => 
   assert.ok(rail <= PAUSE_MAX && rail > PAUSE_MAX - MINUTE, `${rail}`);
 });
 
-test('an unknown station only concerns its watch, asked again after 30 min', async (t) => {
+test('an unknown station (the live 400 in text/html) only concerns its watch, asked again after 30 min', async (t) => {
   const api = createApi((call, a) =>
-    call.kind === 'rail' && call.params.get('station') === 'Nowhere'
-      ? json(
-          {
-            error:
-              "An invalid parameter was used. Ensure 'req1' is assigned a valid Regional Rail station name.",
-          },
-          { status: 400, date: a.clock.now() },
-        )
+    call.kind === 'rail' && call.params.get('station') === 'Nowhere Zzz'
+      ? html400(UNKNOWN_STATION, a.clock.now())
       : defaultWorld(call, a),
   );
-  const config = { ...HOME, rail2_station: 'Nowhere' };
+  // The unknown station first: the next one is still asked.
+  const config = { ...HOME, rail1_station: 'Nowhere Zzz', rail2_station: 'Suburban Station' };
   const s = await setup({ api, config });
   t.after(() => s.app.stop());
   await s.begin();
-  assert.equal(s.api.count('rail'), 2);
+  assert.equal(s.api.count('rail'), 2, 'the other station is read');
   assert.equal(s.store.data.pause.rail, undefined, 'no pause');
+  assert.equal(s.app.pausedFor('rail'), 0);
   assert.match(
     statusEn(s.fake),
-    /Nowhere \(Regional Rail\): departures: SEPTA does not know this station or stop/,
+    /Nowhere Zzz \(Regional Rail\): departures: SEPTA does not know this station or stop/,
   );
+  assert.doesNotMatch(statusEn(s.fake), /paused until|HTTP 400/);
+  assert.equal(published(s.fake, F('rail', 2, 'suburban-station', FEATURES.NEXT)).length, 1);
   await s.wait(28 * MINUTE);
-  const nowhere = () => s.api.calls.filter((c) => c.params.get('station') === 'Nowhere').length;
+  const nowhere = () => s.api.calls.filter((c) => c.params.get('station') === 'Nowhere Zzz').length;
   assert.equal(nowhere(), 1);
   assert.equal(s.api.count('rail'), 30, 'the other station is read every round');
   await s.wait(3 * MINUTE);
   assert.equal(nowhere(), 2);
 });
 
-test('an unknown stop publishes nothing and is not paused with the others', async (t) => {
+test('an unknown stop (the live 400 in text/html) publishes nothing and is not paused with the others', async (t) => {
   const api = createApi((call, a) =>
     call.kind === 'bus' && call.params.get('stop_id') === '1'
-      ? json(
-          {
-            error:
-              "An invalid parameter was used. Ensure 'req1' or 'stop_id' is assigned a valid stop id.",
-          },
-          { status: 400, date: a.clock.now() },
-        )
+      ? html400(UNKNOWN_STOP, a.clock.now())
       : defaultWorld(call, a),
   );
-  const s = await setup({ api, config: { ...HOME, bus2_stop: '1' } });
+  const s = await setup({ api, config: { bus1_stop: '1', bus2_stop: '359' } });
   t.after(() => s.app.stop());
   await s.begin();
   assert.equal(s.api.count('bus'), 2);
-  assert.equal(published(s.fake, F('bus', 2, '1', FEATURES.NEXT)).length, 0);
-  assert.equal(published(s.fake, B(FEATURES.NEXT)).length, 1);
+  assert.equal(s.store.data.pause.bus, undefined, 'no pause');
+  assert.equal(published(s.fake, F('bus', 1, '1', FEATURES.NEXT)).length, 0);
+  assert.equal(published(s.fake, F('bus', 2, '359', FEATURES.NEXT)).length, 1);
   assert.match(statusEn(s.fake), /Philadelphia stop 1: departures: SEPTA does not know/);
+  await s.wait(2 * MINUTE);
+  assert.equal(published(s.fake, F('bus', 2, '359', FEATURES.NEXT)).length, 3);
 });
 
 test('another 400 pauses the endpoint (unexpected answer)', async (t) => {
@@ -251,15 +249,20 @@ test('never sooner than the interval: restart, reconnection, unchanged configura
   const s = await setup({ store });
   await s.begin();
   assert.equal(s.api.count('rail'), 1);
-  // The same configuration saved again: no read.
+  // The same configuration saved again: no read, not even a round started
+  // (its requests would only wait for the gap of each station).
+  const first = store.data.lastAttemptAt;
   await s.app.start(HOME);
   await s.wait(10 * SECOND);
   assert.equal(s.api.count('rail'), 1);
-  // A reconnection: no read before the interval.
+  assert.equal(store.data.lastAttemptAt, first, 'no round started');
+  // A reconnection: no read before the interval, not even a round started.
+  const attempt = store.data.lastAttemptAt;
   await s.app.disconnected();
   s.app.connected();
   await s.wait(10 * SECOND);
   assert.equal(s.api.count('rail'), 1);
+  assert.equal(store.data.lastAttemptAt, attempt, 'no round started');
   await s.wait(30 * SECOND);
   assert.equal(s.api.count('rail'), 2);
   await s.app.stop();
@@ -325,7 +328,7 @@ test('unreadable /data is never overwritten, read again every 10 s, then merged'
     '0123456789abcdef0123456789abcdef',
     'the file is merged, not replaced',
   );
-  assert.deepEqual(store.data.watches.bus4, seen);
+  assert.deepEqual(store.data.watches.bus4, { ...seen, routes: [] });
 });
 
 test('a failing save is said; a slow one is not, and never holds a round', async (t) => {
@@ -403,7 +406,7 @@ test('a configuration without a valid watch says why, reads nothing', async (t) 
   );
 });
 
-test('a pause started by a late answer holds the next request of the new round', async (t) => {
+test('guard(): a pause started by a late answer holds the next watch of the new round', async (t) => {
   let hold;
   const api = createApi(world('rail', () => new Promise((resolve) => (hold = resolve))));
   const s = await setup({ api });
@@ -443,12 +446,7 @@ test('a stop that becomes unknown no longer shows its old timetable', async (t) 
   const s = await setup({ api });
   t.after(() => s.app.stop());
   await s.begin();
-  api.world = world('bus', (c, a) =>
-    json(
-      { error: "Ensure 'req1' or 'stop_id' is assigned a valid stop id." },
-      { status: 400, date: a.clock.now() },
-    ),
-  );
+  api.world = world('bus', (c, a) => html400(UNKNOWN_STOP, a.clock.now()));
   const before = published(s.fake, B(FEATURES.NEXT)).length;
   await s.wait(16 * MINUTE);
   assert.ok(s.api.count('bus') >= 2);
@@ -457,4 +455,91 @@ test('a stop that becomes unknown no longer shows its old timetable', async (t) 
   assert.equal(published(s.fake, B(FEATURES.NEXT)).length, after, 'nothing more published');
   assert.ok(after >= before);
   assert.match(statusEn(s.fake), /departures: SEPTA does not know this station or stop/);
+});
+
+test('a station is never asked again sooner than the interval, even after slow answers', async (t) => {
+  const config = {
+    rail1_station: 'Suburban Station',
+    rail2_station: 'Jefferson Station',
+    rail3_station: 'Temple University',
+    rail4_station: '30th Street Station',
+  };
+  const asked = new Map();
+  const api = createApi((call, a) => {
+    // The first station times out at the first round, the second at the second.
+    const station = call.params.get('station');
+    const n = (asked.get(station) ?? 0) + 1;
+    asked.set(station, n);
+    if (
+      call.kind === 'rail' &&
+      ((station === 'Suburban Station' && n === 1) || (station === 'Jefferson Station' && n === 2))
+    ) {
+      return 'timeout';
+    }
+    return defaultWorld(call, a);
+  });
+  const s = await setup({ api, config, store: createMemoryStore() });
+  t.after(() => s.app.stop());
+  await s.begin();
+  await s.wait(10 * MINUTE);
+  for (const station of Object.values(config)) {
+    const at = s.api.calls.filter((c) => c.params.get('station') === station).map((c) => c.at);
+    assert.ok(at.length >= 6, `${station}: ${at.length}`);
+    for (let i = 1; i < at.length; i += 1) {
+      assert.ok(at[i] - at[i - 1] >= MINUTE, `${station}: ${at[i] - at[i - 1]} ms`);
+    }
+  }
+});
+
+test('timeouts or network errors in a row hold the endpoint back, doubled; an answer ends it', async (t) => {
+  const api = createApi(world('rail', () => 'network'));
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.begin();
+  await s.wait(10 * MINUTE);
+  // Asked at 0 and 1 min, then 2 min later, then 4 min later.
+  const rail = s.api.count('rail');
+  assert.ok(rail >= 3 && rail <= 5, `${rail} requests in 10 min`);
+  assert.ok(s.api.count('bus') >= 1, 'the other endpoints go on');
+  assert.match(statusEn(s.fake), /Regional Rail\): departures: SEPTA could not be reached/);
+  api.world = defaultWorld;
+  await s.wait(20 * MINUTE);
+  const back = s.api.count('rail');
+  await s.wait(5 * MINUTE);
+  assert.equal(s.api.count('rail'), back + 5, 'every round again once SEPTA answers');
+});
+
+test('vehicles: more routes than a round reads take turns', async (t) => {
+  const routes = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const api = createApi((call, a) => {
+    const now = a.clock.now();
+    if (call.kind === 'bus') {
+      return scheduleDoc(routes.map((r, i) => trip(now, 30 + i, { Route: r, trip_id: `7${i}` })));
+    }
+    if (call.kind === 'vehicles') return [];
+    return defaultWorld(call, a);
+  });
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.begin();
+  await s.wait(MINUTE);
+  const asked = new Set(
+    s.api.calls.filter((c) => c.kind === 'vehicles').map((c) => c.params.get('route')),
+  );
+  assert.deepEqual([...asked].sort(), routes, 'every route within two rounds');
+});
+
+test('stop with /data that never answers: done within about 2 s', async (t) => {
+  const store = createMemoryStore();
+  const s = await setup({ store });
+  await s.begin();
+  store.hold = new Promise(() => {});
+  let done = false;
+  const stopping = s.app.stop().then(() => (done = true));
+  await s.wait(1500);
+  assert.equal(done, false, 'the save is waited for a while');
+  await s.wait(600);
+  assert.equal(done, true, 'then the stop ends');
+  await stopping;
+  t.after(() => {});
 });

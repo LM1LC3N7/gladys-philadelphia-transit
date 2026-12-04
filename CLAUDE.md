@@ -44,7 +44,7 @@ src/i18n.js                       every text, English and French
 src/store.js                      /data state (last attempt, pauses, notices seen), fs injectable for tests
 gladys-assistant-integration.json manifest: name, config_schema, action, scene trigger, image...
 docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, fake Gladys of the SDK, virtual clock (test/kit), live fixtures
+test/                             node --test, fake Gladys of the SDK, virtual clock (test/kit), synthetic fixtures
 scripts/cover.mjs                 generates cover.png (800x534), plain Node
 scripts/mutants.mjs, mutants.json mutation check of the guards (one at a time, memcap)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
@@ -54,9 +54,11 @@ SEPTA rules kept by the code: no key, no account; never faster than the data (60
 real-time feeds move about once a minute); one request at a time, 2 s apart; the stop timetables kept 15 minutes
 (or until fewer than two trips are ahead), the alerts of every route read once every 5 minutes; a 429, a 5xx or
 another unexpected status pauses that endpoint (doubled, bounded, `Retry-After` kept, in /data); a 400 naming an
-unknown station or stop only concerns that watch (asked again after 30 min); an answer whose `Date` is more than
-5 min off the local clock is not used; nothing published for a failed or unreadable read. License of the SEPTA
-developer page: no SEPTA mark in the name, the cover or the logo, no affiliation claimed, data "as is".
+unknown station or stop (typed `text/html` by SEPTA) only concerns that watch (asked again after 30 min); the same
+URL never asked again sooner than the interval; timeouts in a row held back, doubled; an answer whose `Date` is more than
+5 min off the local clock is not used; nothing published for a failed or unreadable read. Conditions of the SEPTA
+developer page for the API (free, revocable, as is, no marks): no SEPTA mark in the name, the cover or the logo, no
+affiliation claimed; no SEPTA data in the repository (synthetic fixtures).
 
 ## Rules
 

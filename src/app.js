@@ -15,13 +15,17 @@
 //     a stop only when the kept one is 15 min old or nearly used up; the
 //     alerts of every route in one request every 5 minutes;
 //   - the period is measured from the start of a round, never shorter than
-//     the interval: neither a restart (the time of the last attempt is in
+//     the interval, and each station, stop, route or the alerts is never
+//     asked again sooner than the interval after its previous request, even
+//     when slow answers shifted the requests of a round; neither a restart (the time of the last attempt is in
 //     /data, written before the round), nor a reconnection, a saved but
 //     unchanged configuration, Discovery or the button reads sooner (the
 //     button never reads);
 //   - a 429, a 5xx or an unexpected status pauses that endpoint (bounded,
-//     doubled, `Retry-After` kept, in /data); a station or stop SEPTA does
-//     not know is asked again after 30 minutes only.
+//     doubled, `Retry-After` kept, in /data); timeouts or network errors in
+//     a row hold that endpoint back (2 min, doubled up to 30 min, in memory);
+//     a station or stop SEPTA does not know is asked again after 30 minutes
+//     only.
 //
 // Never a value without proof: an answer whose `Date` is more than 5 min
 // from the local clock is not used; a failed or unreadable read publishes
@@ -101,6 +105,25 @@ const SCHEDULE_KEEP = 2 * SCHEDULE_MAX_AGE;
 /** Kept alerts are used for this long at most (their reads failing meanwhile). */
 const ALERTS_KEEP = ALERTS_RETRY_MAX + 10 * MINUTE;
 const WATCH_KEY = /^(rail|bus)[1-4]$/;
+/** The lines or routes of a watch whose notices are known (kept in /data). */
+const ROUTES_KEPT = 40;
+/** Timeouts or network errors in a row: the endpoint waits this long, doubled, bounded. */
+const NET_BACKOFF_FIRST = 2 * MINUTE;
+const NET_BACKOFF_MAX = 30 * MINUTE;
+/** The last request of each URL is kept this long at most (the longest interval). */
+const LAST_BY_URL_KEEP = 15 * MINUTE;
+
+const lower = (value) => String(value).toLowerCase();
+
+/** The ids of notices seen: those of the last 7 days, the latest 500 at most. */
+function boundSeen(seen, wall) {
+  return Object.fromEntries(
+    Object.entries(seen)
+      .filter(([, when]) => wall - when <= SEEN_KEEP)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, SEEN_MAX),
+  );
+}
 
 const isTime = (value) => Number.isFinite(value) && value > 0;
 
@@ -137,6 +160,12 @@ export class TransitApp {
     this.starting = null;
 
     this.lastRequestMono = -Infinity;
+    /** Per URL: the monotonic start of its last request (never again sooner than the interval). */
+    this.lastByUrl = new Map();
+    /** Per endpoint: timeouts or network errors in a row, and the end of the wait they impose. */
+    this.netFail = {};
+    /** Where the rotation of the TransitView routes starts this round. */
+    this.vehiclesOffset = 0;
     this.inflight = null;
     /** Per endpoint: the monotonic end of its pause, or null. */
     this.pauseUntilMono = { rail: null, bus: null, vehicles: null, alerts: null };
@@ -443,7 +472,10 @@ export class TransitApp {
       for (const [id, at] of Object.entries(object(watch.seen)).slice(0, SEEN_MAX)) {
         if (/^[0-9a-f]{16}$/.test(id) && isTime(at)) seen[id] = at;
       }
-      persisted.watches[key] = { fingerprint: watch.fingerprint, seen };
+      const routes = (Array.isArray(watch.routes) ? watch.routes : [])
+        .filter((r) => typeof r === 'string' && r.length > 0 && r.length <= 80)
+        .slice(0, ROUTES_KEPT);
+      persisted.watches[key] = { fingerprint: watch.fingerprint, seen, routes };
     }
     return { status: result.status, persisted };
   }
@@ -472,7 +504,8 @@ export class TransitApp {
 
   /**
    * Takes the state read from /data (and its salt), keeping what memory
-   * learnt meanwhile: the later pause, the later attempt.
+   * learnt meanwhile: the later pause, the later attempt, the notices seen
+   * and the lines known (never announced again).
    */
   adopt(file) {
     const mem = this.persisted;
@@ -491,9 +524,25 @@ export class TransitApp {
       file.lastAttemptAt = mem.lastAttemptAt;
     }
     // The maps of memory follow the salt of the file.
+    const wall = this.now();
     for (const watch of config?.watches ?? []) {
       const key = watchKey(watch);
       const next = this.fingerprint(watch);
+      const m = mem.watches[key];
+      if (m && m.fingerprint === memFingerprints.get(key)) {
+        const f = file.watches[key];
+        const same = f && f.fingerprint === next;
+        const seen = { ...(same ? f.seen : {}) };
+        for (const [id, at] of Object.entries(m.seen)) {
+          if (!(seen[id] >= at)) seen[id] = at;
+        }
+        const routes = [...new Set([...(same ? (f.routes ?? []) : []), ...(m.routes ?? [])])];
+        file.watches[key] = {
+          fingerprint: next,
+          seen: boundSeen(seen, wall),
+          routes: routes.slice(-ROUTES_KEPT),
+        };
+      }
       for (const map of [this.results, this.learnt, this.missing, this.schedules]) {
         const entry = map.get(key);
         if (entry && entry.fingerprint === memFingerprints.get(key)) entry.fingerprint = next;
@@ -659,7 +708,9 @@ export class TransitApp {
 
   /**
    * One request, when its turn comes: after the one in flight, 2 s after the
-   * start of the previous one. `null` when stopped meanwhile. A 429, a 5xx
+   * start of the previous one, and an interval at least after the start of
+   * the previous request of the same URL (the same station, stop, route or
+   * the alerts), whatever shifted the round. `null` when stopped meanwhile. A 429, a 5xx
    * or another unexpected status pauses the endpoint, even when the
    * configuration changed while the request was out; a 400 that names an
    * unknown station or stop only concerns that watch.
@@ -671,7 +722,9 @@ export class TransitApp {
         await this.inflight;
         continue;
       }
-      const wait = this.lastRequestMono + REQUEST_GAP - this.monotonic();
+      const sameUrl = this.lastByUrl.get(url) ?? -Infinity;
+      const wait =
+        Math.max(this.lastRequestMono + REQUEST_GAP, sameUrl + this.interval) - this.monotonic();
       if (wait > 0) {
         await this.sleep(wait);
         continue;
@@ -681,6 +734,7 @@ export class TransitApp {
     // A pause started meanwhile (a late answer of an older round) holds this one.
     if (this.pausedFor(service) > 0) return { ok: false, kind: 'paused' };
     this.lastRequestMono = this.monotonic();
+    this.rememberUrl(url, this.lastRequestMono);
     const job = getJson(url, { fetchImpl: this.fetchImpl, timers: this.timers });
     this.inflight = job.then(
       () => {},
@@ -692,6 +746,7 @@ export class TransitApp {
     } finally {
       this.inflight = null;
     }
+    this.countNetFailure(service, result);
     if (!result.ok && result.kind === 'http' && result.status === 400 && isUnknownId(result.json)) {
       return { ok: false, kind: 'stop_missing', status: 400, serverDate: result.serverDate };
     }
@@ -700,6 +755,40 @@ export class TransitApp {
       if (gen !== this.gen) await this.persist();
     }
     return result;
+  }
+
+  rememberUrl(url, mono) {
+    this.lastByUrl.set(url, mono);
+    if (this.lastByUrl.size <= 64) return;
+    for (const [key, at] of this.lastByUrl) {
+      if (mono - at > Math.max(LAST_BY_URL_KEEP, this.interval)) this.lastByUrl.delete(key);
+    }
+  }
+
+  /**
+   * Timeouts and network errors in a row hold the endpoint back: 2 min after
+   * the second, doubled at each next one, 30 min at most. Any HTTP answer
+   * ends it.
+   */
+  countNetFailure(service, result) {
+    const entry = (this.netFail[service] ??= { count: 0, untilMono: null, kind: null });
+    if (result.ok || !['network', 'timeout'].includes(result.kind)) {
+      entry.count = 0;
+      entry.untilMono = null;
+      return;
+    }
+    entry.count = Math.min(entry.count + 1, 30);
+    entry.kind = result.kind;
+    if (entry.count >= 2) {
+      const wait = Math.min(NET_BACKOFF_FIRST * 2 ** (entry.count - 2), NET_BACKOFF_MAX);
+      entry.untilMono = this.monotonic() + wait;
+    }
+  }
+
+  /** The kind of the failures holding an endpoint back (`network`, `timeout`), or null. */
+  heldBack(service, mono) {
+    const entry = this.netFail[service];
+    return entry?.untilMono != null && entry.untilMono > mono ? entry.kind : null;
   }
 
   /** Whether the `Date` of an answer is believable: `{ at }` or `{ kind }`. */
@@ -752,6 +841,8 @@ export class TransitApp {
   /** Why a watch cannot be asked now (pause, unknown id), or null. */
   guard(watch, service, mono) {
     if (this.pausedFor(service, mono) > 0) return 'paused';
+    const held = this.heldBack(service, mono);
+    if (held) return held;
     if (this.isMissing(watch, mono)) return 'stop_missing';
     return null;
   }
@@ -890,10 +981,22 @@ export class TransitApp {
     }
     const delays = new Map();
     this.vehiclesRead = { routes: routes.length, ok: 0, failure: null };
-    for (const route of routes.slice(0, VEHICLE_ROUTES_MAX)) {
+    // More routes than a round reads: they take turns, none left out.
+    let order = routes;
+    if (routes.length > VEHICLE_ROUTES_MAX) {
+      const first = this.vehiclesOffset % routes.length;
+      order = [...routes.slice(first), ...routes.slice(0, first)];
+      this.vehiclesOffset = first + VEHICLE_ROUTES_MAX;
+    } else this.vehiclesOffset = 0;
+    for (const route of order.slice(0, VEHICLE_ROUTES_MAX)) {
       if (gen !== this.gen) return null;
       if (this.pausedFor('vehicles') > 0) {
         this.vehiclesRead.failure = { kind: 'paused' };
+        break;
+      }
+      const held = this.heldBack('vehicles', this.monotonic());
+      if (held) {
+        this.vehiclesRead.failure = { kind: held };
         break;
       }
       const answer = await this.call(vehiclesUrl(route, this.urls.vehicles), gen, 'vehicles');
@@ -1010,11 +1113,11 @@ export class TransitApp {
         continue;
       }
       const notices = concerning(kept.routes, watch, names);
-      await this.onAlerts(watch, notices, kept, failed, gen);
+      await this.onAlerts(watch, notices, kept, failed, gen, names);
     }
   }
 
-  async onAlerts(watch, notices, kept, failed, gen) {
+  async onAlerts(watch, notices, kept, failed, gen, names = []) {
     const key = watchKey(watch);
     this.setResult(watch, 'alerts', {
       ok: true,
@@ -1043,32 +1146,54 @@ export class TransitApp {
       }
     }
     if (gen !== this.gen) return;
-    await this.announceNew(watch, notices, gen);
+    await this.announceNew(watch, notices, gen, { names, routes: kept.routes });
   }
 
   /**
    * The scene trigger: a notice seen for the first time at this watch. The
    * first read of a watch (or of a changed one, or after an unreadable
-   * /data) only learns what is there.
+   * /data) only learns what is there; so does the first read of a line or
+   * route the watch meets later (a train of another line, a route new in the
+   * timetable): an alert in force for days is never announced as new. The
+   * events leave only once /data holds their ids: a failed or slow save sends
+   * nothing and forgets them again (tried at the next read of the alerts), so
+   * a restart never sends one twice. /data unreadable: memory only (a
+   * restart learns again).
    */
-  async announceNew(watch, notices, gen) {
+  async announceNew(watch, notices, gen, { names = [], routes = [] } = {}) {
     const key = watchKey(watch);
     const fingerprint = this.fingerprint(watch);
     const wall = this.now();
     const previous = this.persisted.watches[key];
     const baseline = !previous || previous.fingerprint !== fingerprint;
-    const seen = baseline ? {} : previous.seen;
-    const fresh = baseline ? [] : notices.filter((n) => seen[n.id] === undefined);
+    const seen = baseline ? {} : { ...previous.seen };
+    const known = new Set(baseline ? [] : (previous.routes ?? []));
+    const newcomers = names.filter((name) => !known.has(lower(name)));
+    const learnOnly = new Set(
+      baseline ? [] : concerning(routes, watch, newcomers).map((notice) => notice.id),
+    );
+    const fresh = baseline
+      ? []
+      : notices.filter((n) => seen[n.id] === undefined && !learnOnly.has(n.id));
     for (const notice of notices) seen[notice.id] = wall;
+    for (const name of names) known.add(lower(name));
     // Bounded: entries not seen for 7 days go, then the oldest past SEEN_MAX.
-    const kept = Object.entries(seen)
-      .filter(([, when]) => wall - when <= SEEN_KEEP)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, SEEN_MAX);
-    this.persisted.watches[key] = { fingerprint, seen: Object.fromEntries(kept) };
-    // The ids reach /data before the events leave: a process killed while
-    // sending never announces them a second time.
-    if (fresh.length > 0) await this.persist();
+    const entry = {
+      fingerprint,
+      seen: boundSeen(seen, wall),
+      routes: [...known].slice(-ROUTES_KEPT),
+    };
+    this.persisted.watches[key] = entry;
+    if (fresh.length === 0) return;
+    const saved = this.storeStatus === 'unreadable' ? true : await this.persist();
+    if (gen !== this.gen) return;
+    if (!saved) {
+      for (const target of [entry, this.persisted.watches[key]]) {
+        for (const notice of fresh) if (target?.seen) delete target.seen[notice.id];
+      }
+      this.logger.warn(`Watch ${key}: new notices not announced, /data not written (next read)`);
+      return;
+    }
     const device = watchIds(this.gladys, watch).device;
     for (const notice of fresh.slice(0, SCENE_EVENTS_PER_READ)) {
       if (gen !== this.gen) return;
@@ -1241,8 +1366,8 @@ export class TransitApp {
     const vehicles = this.vehiclesRead;
     if (vehicles?.routes > VEHICLE_ROUTES_MAX) {
       push(
-        `Delays read for ${VEHICLE_ROUTES_MAX} routes of ${vehicles.routes} (the others show the timetable).`,
-        `Retards lus pour ${VEHICLE_ROUTES_MAX} lignes sur ${vehicles.routes} (les autres montrent l'horaire théorique).`,
+        `Delays read for ${VEHICLE_ROUTES_MAX} routes of ${vehicles.routes}, in turn (the others show the timetable).`,
+        `Retards lus pour ${VEHICLE_ROUTES_MAX} lignes sur ${vehicles.routes}, à tour de rôle (les autres montrent l'horaire théorique).`,
       );
     }
     if (vehicles?.failure && vehicles.failure.kind !== 'paused') {

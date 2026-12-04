@@ -1,0 +1,114 @@
+{
+  "Sample Station Departures: January 15, 2026, 8:50 pm": [
+    {
+      "Northbound": [
+        {
+          "direction": "N",
+          "path": "R0N",
+          "train_id": "9101",
+          "origin": "Sample Terminal",
+          "destination": "Sample North",
+          "line": "Lansdale/Doylestown",
+          "status": "4 min",
+          "service_type": "LOCAL",
+          "next_station": null,
+          "sched_time": "2026-01-15 15:54:00.000",
+          "depart_time": "2026-01-15 15:55:00.000",
+          "track": "1",
+          "track_change": null,
+          "platform": "A",
+          "platform_change": null
+        },
+        {
+          "direction": "N",
+          "path": "R0N",
+          "train_id": "9203",
+          "origin": "Sample Terminal",
+          "destination": "Sample Hill",
+          "line": "Manayunk/Norristown",
+          "status": "On Time",
+          "service_type": "LOCAL",
+          "next_station": null,
+          "sched_time": "2026-01-15 16:01:00.000",
+          "depart_time": "2026-01-15 16:02:00.000",
+          "track": "1",
+          "track_change": null,
+          "platform": "B",
+          "platform_change": null
+        },
+        {
+          "direction": "N",
+          "path": "R0N",
+          "train_id": "9305",
+          "origin": "Sample Terminal",
+          "destination": "Sample Junction",
+          "line": "West Trenton",
+          "status": "On Time",
+          "service_type": "EXP TO SAMPLE PARK",
+          "next_station": null,
+          "sched_time": "2026-01-15 16:09:00.000",
+          "depart_time": "2026-01-15 16:10:00.000",
+          "track": "2",
+          "track_change": null,
+          "platform": "A",
+          "platform_change": null
+        }
+      ]
+    },
+    {
+      "Southbound": [
+        {
+          "direction": "S",
+          "path": "R0N",
+          "train_id": "9102",
+          "origin": "Sample Terminal",
+          "destination": "Sample South",
+          "line": "Media/Wawa",
+          "status": "On Time",
+          "service_type": "LOCAL",
+          "next_station": null,
+          "sched_time": "2026-01-15 15:58:00.000",
+          "depart_time": "2026-01-15 15:59:00.000",
+          "track": "3",
+          "track_change": null,
+          "platform": "A",
+          "platform_change": null
+        },
+        {
+          "direction": "S",
+          "path": "R0N",
+          "train_id": "9204",
+          "origin": "Sample Terminal",
+          "destination": "Sample Airport",
+          "line": "Airport",
+          "status": "12 min",
+          "service_type": "LOCAL",
+          "next_station": null,
+          "sched_time": "2026-01-15 16:05:00.000",
+          "depart_time": "2026-01-15 16:06:00.000",
+          "track": "4",
+          "track_change": null,
+          "platform": "A",
+          "platform_change": null
+        },
+        {
+          "direction": "S",
+          "path": "R0N",
+          "train_id": "9306",
+          "origin": "Sample Terminal",
+          "destination": "Sample West",
+          "line": "Paoli/Thorndale",
+          "status": "1 min",
+          "service_type": "LOCAL",
+          "next_station": null,
+          "sched_time": "2026-01-15 16:12:00.000",
+          "depart_time": "2026-01-15 16:13:00.000",
+          "track": "3",
+          "track_change": null,
+          "platform": "A",
+          "platform_change": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "17": [
+    {
+      "StopName": "Sample Ave & 1st St",
+      "Route": "17",
+      "trip_id": "100001",
+      "date": "3:57p",
+      "day": "Thu",
+      "Direction": "1",
+      "DateCalender": "01/15/26 03:57 pm",
+      "DirectionDesc": "Sample Loop"
+    },
+    {
+      "StopName": "Sample Ave & 1st St",
+      "Route": "17",
+      "trip_id": "100002",
+      "date": "4:07p",
+      "day": "Thu",
+      "Direction": "1",
+      "DateCalender": "01/15/26 04:07 pm",
+      "DirectionDesc": "Sample Loop"
+    },
+    {
+      "StopName": "Sample Ave & 1st St",
+      "Route": "17",
+      "trip_id": "100003",
+      "date": "4:18p",
+      "day": "Thu",
+      "Direction": "1",
+      "DateCalender": "01/15/26 04:18 pm",
+      "DirectionDesc": "Sample Loop"
+    },
+    {
+      "StopName": "Sample Ave & 1st St",
+      "Route": "17",
+      "trip_id": "100004",
+      "date": "4:29p",
+      "day": "Thu",
+      "Direction": "1",
+      "DateCalender": "01/15/26 04:29 pm",
+      "DirectionDesc": "Sample Loop"
+    }
+  ]
+}

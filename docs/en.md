@@ -62,7 +62,9 @@ scheduled time, marked "timetable". A position older than 10 minutes, or the
 **Alerts**: the notices of the Regional Rail lines whose trains the station
 showed (or of the lines of your filter), and of the bus or trolley routes of
 the stop's timetable (or of your filter). The first read of a station or
-stop only learns them.
+stop only learns them, and so does the first read of a line or route met
+later (a train of another line, a route new in the timetable): an alert in
+force for days is never announced as new.
 
 ## Settings
 
@@ -90,7 +92,13 @@ SEPTA publishes no quota for its open API; the integration stays modest:
 - an answer "429 Too Many Requests", a server error or another unexpected
   answer pauses that kind of request (1 or 2 minutes, doubled each time, up to
   6 hours, longer when SEPTA asks with `Retry-After`), kept across a restart;
+- a station, stop or route is never asked again sooner than the interval,
+  even when slow answers delayed the previous read;
+- timeouts or network errors in a row hold that kind of request back (2
+  minutes, doubled each time, up to 30 minutes); any answer ends it;
+- when more than 6 routes are due, their delays are read in turn;
 - a station or stop SEPTA does not know is asked again after 30 minutes only;
+  the others are read as usual;
 - an answer whose time differs by more than 5 minutes from the clock of the
   machine is not used (set the clock of the machine).
 
@@ -100,7 +108,10 @@ The trigger **New alert at a station or stop** fires when an alert, a
 suspension, a detour or an advisory of a watched line appears for the first
 time (10 at most per read). Its variables: the text, the line or route, the
 kind and an id. A notice is identified by its text: a notice whose text
-changes is a new one. The notices already seen are kept in /data for 7 days.
+changes is a new one. The notices already seen are kept in /data for 7 days
+(500 at most per station or stop). The trigger fires only once /data holds
+the notice: when /data cannot be written, it waits for the next read of the
+alerts, so a restart never fires it twice.
 
 The counters suit the classic triggers too: "Departures (30 min)" equal to 0,
 "Alerts, detours, advisories" above 0.
@@ -113,7 +124,7 @@ departures endpoint of the API covers the Regional Rail only).
 
 ## Data and license
 
-The data comes from the SEPTA open API (`www3.septa.org/api`), under the
-SEPTA license agreement of its developer page (a non-exclusive, limited and
-revocable right, without warranty; no use of the SEPTA marks). SEPTA may
-change or stop this API at any time.
+The data comes from the SEPTA open API (`www3.septa.org/api`). Its developer
+page offers it free of charge, as is and without warranty, revocable at any
+time, without use of the SEPTA marks. SEPTA may change or stop this API at
+any time.

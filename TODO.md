@@ -15,6 +15,10 @@
       shape is refused ("not readable") and publishes nothing.
 - [ ] The trolley routes renamed by SEPTA (T1-T5, D1-D2, G1...): their `route_id` in Alerts (`trolley_route_10` was
       still listed on 2026-12-04, with route 10 returning no vehicle in TransitView).
+- [ ] Two empty lists in Arrivals publish `0` and "no departure": the same as a feed that broke down. Watch whether
+      SEPTA ever answers that way in the day.
+- [ ] The 400 of an unknown station or stop comes typed `text/html; charset=UTF-8` with a JSON body (seen live on
+      2026-12-04): read whatever its type. Watch whether SEPTA ever sends it as JSON or changes the text.
 - [ ] The time in the title of an Arrivals answer ("Departures: December 4, 2026, 8:47 pm") looked like UTC on
       2026-12-04 (20:47 UTC): not used, only the HTTP `Date` dates an answer.
 
@@ -25,10 +29,10 @@
 - **SDK `^0.16.1`**, the latest published (npm registry, 2026-12-02): nothing new needed for a read-only device
   integration. `gladys_version >=5.3.0` for `countries: ["US"]`; category `transport`.
 - **Name** "Philadelphia Transit Times" (26 characters, at most 30): no SEPTA mark in the name, the repository, the
-  cover (own colors, no SEPTA logo nor color) nor the device names. The SEPTA LICENSE AGREEMENT of the developer page
-  (read on 2026-12-04): non-exclusive, limited, revocable, data "as is", no use of the SEPTA marks for commercial
-  use, SEPTA may stop the data or the agreement at any time. The integration is free, says it is unofficial and not
-  affiliated, and names SEPTA only as the source of the data.
+  cover (own colors, no SEPTA logo nor color) nor the device names. The developer page of the API (read on 2026-12-04): free
+  of charge, revocable, as is without warranty, no use of the SEPTA marks. (Its license agreement concerns the GTFS
+  Trip Planning Data, not used here.) The integration is free, says it is unofficial and not affiliated, and names
+  SEPTA only as the source of the data. No SEPTA data in the repository: the test fixtures are synthetic.
 - **API checked before any code** (2026-12-04): the Swagger "SEPTA Developers" 1.0.2 (`api.septa.org/apidoc.json`)
   and keyless calls to Arrivals, BusSchedules, TransitView, Stops and Alerts all answered 200 with real data. No key,
   no account, so no secret, no refused-identifier logic and no key print in this module.
@@ -43,8 +47,12 @@
   only for the routes with a trip within the hour, 6 routes at most per round; alerts every 5 min (doubled up to 1 h
   on failure, kept 70 min at most). A live round of one station and one stop is 4 requests.
 - **Errors**: 429, 5xx and other statuses pause the endpoint (2 min / 1 min first, doubled, 6 h at most,
-  `Retry-After` longer kept, in /data); a 400 whose JSON says "valid Regional Rail station name" or "valid stop id"
-  is an unknown station or stop: that watch only, asked again after 30 min, no pause. A 400 body is read up to 4 KB.
+  `Retry-After` longer kept, in /data); a 400 whose JSON body says "valid Regional Rail station name" or "valid stop
+  id" is an unknown station or stop: that watch only, asked again after 30 min, no pause. A 400 body is read up to
+  4 KB whatever its type (SEPTA types it `text/html`). Timeouts or network errors in a row hold the endpoint back
+  (2 min after the second, doubled, 30 min at most, in memory); any HTTP answer ends it.
+- **Same URL never sooner than the interval**: each station, stop, route and the alerts wait an interval after the
+  start of their previous request, even when slow answers shifted a round. TransitView routes beyond 6 take turns.
 - **Times**: local Philadelphia times without offset, placed with the America/New_York rules (the skipped spring
   hour read in EST, the repeated fall hour the first one). An answer is used only when its `Date` is within 5 min of
   the local clock. A train leaves at `depart_time` + delay; a bus at its timetable time + the delay of its vehicle
@@ -55,8 +63,10 @@
   Regional Rail routes named as the lines its trains run (or its filter); a stop those of `bus_route_<r>` and
   `trolley_route_<r>` for the routes of its timetable (or its filter). HTML made plain (tags dropped, entities
   decoded).
-- **Scene trigger**: a new notice id at a watch; the first read only learns; 10 events per read at most; ids kept 7
-  days (500 at most) in /data, written before the events leave.
+- **Scene trigger**: a new notice id at a watch; the first read only learns, and so does the first read of a line or
+  route met later (the lines known are kept in /data per watch); 10 events per read at most; ids kept 7 days (500 at
+  most) in /data. The events leave only after a successful save; a failed or slow one sends nothing and forgets the
+  ids (tried at the next alerts read). /data unreadable: memory only, merged into the file once readable again.
 - **The button** only shows the status; it never reads (nothing to retry without a key).
 - **Cache**: the timetables and the alerts are kept in memory with the time of their answer (shown in the status);
   /data keeps the last attempt, the pauses and the notices seen (salted fingerprints of the watches, no stop id in

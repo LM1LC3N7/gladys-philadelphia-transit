@@ -5,7 +5,8 @@
 // JSON body (200, dated by the virtual clock), a Response, 'timeout' (never
 // answers), 'network' (refused), or a promise of one of them.
 //
-// The answers follow the shapes captured live on 2026-12-04 (test/fixtures).
+// The answers follow the shapes of the Swagger and of the live service, with
+// invented data (as the synthetic fixtures of test/fixtures).
 // -----------------------------------------------------------------------------
 
 import { readFileSync } from 'node:fs';
@@ -25,13 +26,17 @@ export const HOUR = 60 * MINUTE;
 const fixture = (name) =>
   JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
 
-/** Live answers of 2026-12-04 (about 20:47-20:51 UTC, 15:47-15:51 in Philadelphia). */
-export const ARRIVALS_LIVE = fixture('arrivals-jefferson-live.json');
-export const SCHEDULE_LIVE = fixture('schedule-stop-359-live.json');
-export const VEHICLES_LIVE = fixture('vehicles-route-17-live.json');
-export const ALERTS_LIVE = fixture('alerts-live.json');
-/** The `Date` of the Arrivals capture. */
-export const CAPTURED_AT = Date.parse('2026-12-04T20:50:51Z');
+/**
+ * Synthetic answers (invented data, the shapes of the SEPTA answers), dated
+ * 2026-01-15 about 20:47-20:51 UTC (15:47-15:51 in Philadelphia). No SEPTA
+ * data is kept in this repository.
+ */
+export const ARRIVALS_SAMPLE = fixture('arrivals.json');
+export const SCHEDULE_SAMPLE = fixture('schedule.json');
+export const VEHICLES_SAMPLE = fixture('vehicles.json');
+export const ALERTS_SAMPLE = fixture('alerts.json');
+/** The start of the virtual clock of the app tests. */
+export const START = Date.parse('2026-12-04T20:50:51Z');
 
 export const HOME = { rail1_station: 'Suburban Station', bus1_stop: '359' };
 
@@ -173,6 +178,27 @@ export function json(body, { status = 200, date, headers = {} } = {}) {
   });
 }
 
+/**
+ * The 400 of an unknown station or stop as SEPTA sends it (seen live on
+ * 2026-12-04): a JSON body typed `text/html; charset=UTF-8`, after a newline.
+ */
+export function html400(error, date) {
+  const body = `\n{"error": "An invalid parameter was used. Ensure 'req1' ${error}"}`;
+  return new Response(body, {
+    status: 400,
+    headers: {
+      'cache-control': 'no-cache="set-cookie"',
+      'content-type': 'text/html; charset=UTF-8',
+      ...(date === null || date === undefined ? {} : { date: new Date(date).toUTCString() }),
+      server: 'Apache',
+      'content-length': String(Buffer.byteLength(body)),
+      connection: 'keep-alive',
+    },
+  });
+}
+export const UNKNOWN_STATION = 'is assigned a valid Regional Rail station name.';
+export const UNKNOWN_STOP = "or 'stop_id' is assigned a valid stop id.";
+
 const abortable = (signal, kind) =>
   new Promise((_, reject) => {
     if (kind === 'network') reject(new TypeError('fetch failed'));
@@ -255,7 +281,7 @@ export async function setup({
   store = createMemoryStore(),
   api = createApi(),
   created = true,
-  start = CAPTURED_AT,
+  start = START,
   wall = { offset: 0 },
 } = {}) {
   const gladys = createFakeGladys({
