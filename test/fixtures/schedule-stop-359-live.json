@@ -1,0 +1,44 @@
+{
+  "17": [
+    {
+      "StopName": "Market St & 6th St",
+      "Route": "17",
+      "trip_id": "993323",
+      "date": "3:57p",
+      "day": "Fri",
+      "Direction": "1",
+      "DateCalender": "12/04/26 03:57 pm",
+      "DirectionDesc": "20th-Johnston"
+    },
+    {
+      "StopName": "Market St & 6th St",
+      "Route": "17",
+      "trip_id": "993324",
+      "date": "4:07p",
+      "day": "Fri",
+      "Direction": "1",
+      "DateCalender": "12/04/26 04:07 pm",
+      "DirectionDesc": "20th-Johnston"
+    },
+    {
+      "StopName": "Market St & 6th St",
+      "Route": "17",
+      "trip_id": "993325",
+      "date": "4:18p",
+      "day": "Fri",
+      "Direction": "1",
+      "DateCalender": "12/04/26 04:18 pm",
+      "DirectionDesc": "20th-Johnston"
+    },
+    {
+      "StopName": "Market St & 6th St",
+      "Route": "17",
+      "trip_id": "993326",
+      "date": "4:29p",
+      "day": "Fri",
+      "Direction": "1",
+      "DateCalender": "12/04/26 04:29 pm",
+      "DirectionDesc": "20th-Johnston"
+    }
+  ]
+}

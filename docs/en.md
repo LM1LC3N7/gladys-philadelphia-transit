@@ -1,61 +1,119 @@
-# Demo Devices Template
+# Philadelphia Transit Times
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The **next Regional Rail trains** at up to four stations, the **next buses
+and trolleys** at up to four stops, with their **delays**, and the **alerts,
+detours and advisories** of their lines, in Gladys. Data from the SEPTA open
+API (no key, no account).
 
-## What you get
+This integration is unofficial: it is not affiliated with, sponsored nor
+endorsed by the Southeastern Pennsylvania Transportation Authority (SEPTA),
+and it is not an official source. The data is provided as is, without any
+warranty: check septa.org or the station signs before you travel. It was
+**never tested on a real Gladys** installation by its author; the SEPTA API
+itself was read live while it was written (December 2026).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Get started
 
-## Configuration
+1. **Find what to watch.**
+   - A Regional Rail station is typed by its name, as SEPTA writes it:
+     "Suburban Station", "Jefferson Station", "30th Street Station",
+     "Ardmore"... Both directions are shown.
+   - A bus or trolley stop is typed by its id (digits, e.g. 359): it is on the
+     sign of the stop and in the stop lists of septa.org. A stop serves one
+     direction.
+2. **Install the integration**, type the stations and stops in its
+   configuration, and save. Open the **Discover** tab and press **Add** on
+   each one. A stop's name becomes the SEPTA name ("Market St & 6th St (bus,
+   trolley)") after the first read, unless you typed one.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+**One device per station or stop.** A device belongs to a slot and its
+station or stop: if you type another one in a slot, the integration offers a
+new device; the old one is no longer updated and keeps its last values (the
+configuration page lists it under "Not updated any more": delete it in
+Gladys). Changing the line or route filter keeps the device.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## What each device shows
 
-## Actions
+| Feature                     | Type    | Content                                                                                     |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| Next departure              | text    | "Paoli/Thorndale → Malvern in 6 min (15:57, 3 min late, track 3)", "due" when it is leaving |
+| Following departure         | text    | the same for the next one                                                                   |
+| Departures (30 min)         | counter | for scenes, e.g. "more than 0"                                                              |
+| Departures                  | text    | "15:50 · Paoli/Thorndale → Malvern 6, 11 min · 17 → 20th-Johnston 7 min"                    |
+| Alerts, detours, advisories | counter | the notices of the lines of the station (or of the routes of the stop)                      |
+| Alert                       | text    | the first notice (alerts, then suspensions, detours, advisories) and how many more          |
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+The times are Philadelphia times. Every read publishes every value: a
+departure that is gone becomes "No following departure (read 15:51)", not a
+number left behind. A failed or unreadable read publishes **nothing** (no 0):
+the configuration page says why and since when.
+
+**Trains** come from the real-time departures of the station: SEPTA gives the
+scheduled time and the delay ("On Time", "3 min"), the departure shown is the
+scheduled time plus the delay. A canceled train is left out; another status
+(for example "Suspended") is shown as SEPTA writes it, its delay unknown.
+
+**Buses and trolleys** come from the timetable of the stop. A trip whose
+vehicle is already on the road gets its delay from the vehicle positions of
+its route ("2 min late", "1 min early"); the other trips show their
+scheduled time, marked "timetable". A position older than 10 minutes, or the
+"998"/"999" delay SEPTA sends when it does not know, gives no delay.
+
+**Alerts**: the notices of the Regional Rail lines whose trains the station
+showed (or of the lines of your filter), and of the bus or trolley routes of
+the stop's timetable (or of your filter). The first read of a station or
+stop only learns them.
+
+## Settings
+
+- **Language of the texts**: English or French (SEPTA texts stay in English).
+- **Read interval**: 60 s by default, 60 to 900 s. The real-time data of
+  SEPTA moves about once a minute: the integration does not read faster.
+- **Lines (stations)**: only these Regional Rail lines, comma separated, as
+  SEPTA names them ("Paoli/Thorndale, Media/Wawa"). Empty: every line.
+- **Routes (stops)**: only these routes, comma separated ("17, 33").
+
+## Pace and courtesy
+
+SEPTA publishes no quota for its open API; the integration stays modest:
+
+- one request at a time, 2 s apart at least, with its own User-Agent
+  (`gladys-philadelphia-transit/<version>`);
+- per read: one request per station; one per bus or trolley route with a
+  trip due within the hour (6 routes at most); the timetable of a stop is
+  kept and read again after 15 minutes, or sooner when fewer than two of its
+  trips are still ahead; the alerts of every line in one request every 5
+  minutes;
+- a restart, a reconnection, a configuration saved unchanged or Discovery do
+  not read sooner than the interval (the time of the last read is kept in
+  /data); the **Show the last read** button does not read at all;
+- an answer "429 Too Many Requests", a server error or another unexpected
+  answer pauses that kind of request (1 or 2 minutes, doubled each time, up to
+  6 hours, longer when SEPTA asks with `Retry-After`), kept across a restart;
+- a station or stop SEPTA does not know is asked again after 30 minutes only;
+- an answer whose time differs by more than 5 minutes from the clock of the
+  machine is not used (set the clock of the machine).
 
 ## Scenes
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+The trigger **New alert at a station or stop** fires when an alert, a
+suspension, a detour or an advisory of a watched line appears for the first
+time (10 at most per read). Its variables: the text, the line or route, the
+kind and an id. A notice is identified by its text: a notice whose text
+changes is a new one. The notices already seen are kept in /data for 7 days.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+The counters suit the classic triggers too: "Departures (30 min)" equal to 0,
+"Alerts, detours, advisories" above 0.
 
-## Dashboard
+## What is not done
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+No trip planner, no vehicle map, no elevator outages, no Regional Rail
+timetable beyond the real-time departures, no subway departures (the
+departures endpoint of the API covers the Regional Rail only).
 
-## Troubleshooting
+## Data and license
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The data comes from the SEPTA open API (`www3.septa.org/api`), under the
+SEPTA license agreement of its developer page (a non-exclusive, limited and
+revocable right, without warranty; no use of the SEPTA marks). SEPTA may
+change or stop this API at any time.

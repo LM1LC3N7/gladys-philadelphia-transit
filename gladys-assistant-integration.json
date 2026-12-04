@@ -1,177 +1,620 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Philadelphia Transit Times",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial. Next trains, buses and trolleys, delays and alerts at your Philadelphia stops.",
+    "fr": "Non officiel. Prochains trains, bus et trams, retards et alertes à vos arrêts de Philadelphie."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-philadelphia-transit:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-philadelphia-transit/main/cover.png",
+  "categories": ["transport"],
+  "countries": ["US"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Philadelphia trains, buses and trolleys",
+        "fr": "Trains, bus et trams de Philadelphie"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial, not affiliated with, sponsored or endorsed by the Southeastern Pennsylvania Transportation Authority (SEPTA). Data from the SEPTA open API, no key and no account needed, provided as is. The next Regional Rail trains (real time) at up to four stations, the next buses and trolleys at up to four stops (timetable, with the delay of the vehicles already on the road), and the alerts, detours and advisories of their lines.",
+        "fr": "Non officiel, sans lien avec la Southeastern Pennsylvania Transportation Authority (SEPTA), ni parrainé ni approuvé par elle. Données de l'API ouverte de SEPTA, sans clé ni compte, fournies telles quelles. Les prochains trains du Regional Rail (temps réel) à quatre gares au plus, les prochains bus et trams à quatre arrêts au plus (horaires, avec le retard des véhicules déjà en route), et les alertes, déviations et avis de leurs lignes."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www3.septa.org/developer/",
+          "label": {
+            "en": "SEPTA developer page (license)",
+            "fr": "Page développeurs de SEPTA (licence)"
+          }
+        },
+        {
+          "url": "https://api.septa.org/",
+          "label": {
+            "en": "SEPTA open API (documentation)",
+            "fr": "API ouverte de SEPTA (documentation)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes"
+      },
+      "description": {
+        "en": "The language of the device names and the departure texts (the SEPTA texts stay in English).",
+        "fr": "La langue des noms d'appareils et des textes de départ (les textes de SEPTA restent en anglais)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "en",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
+      "key": "refresh_seconds",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Read interval (s)",
+        "fr": "Intervalle de lecture (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the departures are read, in seconds (60 to 900): the real-time data of SEPTA moves about once a minute. A stop timetable is read again every 15 minutes at most, the alerts every 5 minutes.",
+        "fr": "Fréquence de lecture des départs, en secondes (60 à 900) : les données temps réel de SEPTA bougent environ une fois par minute. Les horaires d'un arrêt sont relus toutes les 15 minutes au plus, les alertes toutes les 5 minutes."
       },
       "required": false,
-      "default": 300,
+      "default": 60,
       "min": 60,
-      "max": 3600
+      "max": 900
+    },
+    {
+      "key": "rail1",
+      "type": "section",
+      "label": {
+        "en": "Regional Rail station 1",
+        "fr": "Gare du Regional Rail 1"
+      },
+      "description": {
+        "en": "The name of a Regional Rail station as SEPTA writes it (e.g. Suburban Station, Jefferson Station, 30th Street Station, Ardmore): both directions.",
+        "fr": "Le nom d'une gare du Regional Rail tel que SEPTA l'écrit (ex. Suburban Station, Jefferson Station, 30th Street Station, Ardmore) : les deux directions."
+      }
+    },
+    {
+      "key": "rail1_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "rail1_station",
+      "type": "string",
+      "label": {
+        "en": "Station name",
+        "fr": "Nom de la gare"
+      },
+      "placeholder": {
+        "en": "e.g. Suburban Station",
+        "fr": "ex. Suburban Station"
+      },
+      "required": false
+    },
+    {
+      "key": "rail1_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated, as SEPTA names them (e.g. Paoli/Thorndale, Media/Wawa). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules, comme SEPTA les nomme (ex. Paoli/Thorndale, Media/Wawa). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. Paoli/Thorndale",
+        "fr": "ex. Paoli/Thorndale"
+      },
+      "required": false
+    },
+    {
+      "key": "rail2",
+      "type": "section",
+      "label": {
+        "en": "Regional Rail station 2",
+        "fr": "Gare du Regional Rail 2"
+      }
+    },
+    {
+      "key": "rail2_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "rail2_station",
+      "type": "string",
+      "label": {
+        "en": "Station name",
+        "fr": "Nom de la gare"
+      },
+      "placeholder": {
+        "en": "e.g. Suburban Station",
+        "fr": "ex. Suburban Station"
+      },
+      "required": false
+    },
+    {
+      "key": "rail2_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated, as SEPTA names them (e.g. Paoli/Thorndale, Media/Wawa). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules, comme SEPTA les nomme (ex. Paoli/Thorndale, Media/Wawa). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. Paoli/Thorndale",
+        "fr": "ex. Paoli/Thorndale"
+      },
+      "required": false
+    },
+    {
+      "key": "rail3",
+      "type": "section",
+      "label": {
+        "en": "Regional Rail station 3",
+        "fr": "Gare du Regional Rail 3"
+      }
+    },
+    {
+      "key": "rail3_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "rail3_station",
+      "type": "string",
+      "label": {
+        "en": "Station name",
+        "fr": "Nom de la gare"
+      },
+      "placeholder": {
+        "en": "e.g. Suburban Station",
+        "fr": "ex. Suburban Station"
+      },
+      "required": false
+    },
+    {
+      "key": "rail3_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated, as SEPTA names them (e.g. Paoli/Thorndale, Media/Wawa). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules, comme SEPTA les nomme (ex. Paoli/Thorndale, Media/Wawa). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. Paoli/Thorndale",
+        "fr": "ex. Paoli/Thorndale"
+      },
+      "required": false
+    },
+    {
+      "key": "rail4",
+      "type": "section",
+      "label": {
+        "en": "Regional Rail station 4",
+        "fr": "Gare du Regional Rail 4"
+      }
+    },
+    {
+      "key": "rail4_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "rail4_station",
+      "type": "string",
+      "label": {
+        "en": "Station name",
+        "fr": "Nom de la gare"
+      },
+      "placeholder": {
+        "en": "e.g. Suburban Station",
+        "fr": "ex. Suburban Station"
+      },
+      "required": false
+    },
+    {
+      "key": "rail4_lines",
+      "type": "string",
+      "label": {
+        "en": "Lines (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these lines, comma separated, as SEPTA names them (e.g. Paoli/Thorndale, Media/Wawa). Empty: every line.",
+        "fr": "Seulement ces lignes, séparées par des virgules, comme SEPTA les nomme (ex. Paoli/Thorndale, Media/Wawa). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. Paoli/Thorndale",
+        "fr": "ex. Paoli/Thorndale"
+      },
+      "required": false
+    },
+    {
+      "key": "bus1",
+      "type": "section",
+      "label": {
+        "en": "Bus or trolley stop 1",
+        "fr": "Arrêt de bus ou de tram 1"
+      },
+      "description": {
+        "en": "The id of a bus or trolley stop (digits, e.g. 359): shown on the sign of the stop and in the stop lists of septa.org. A stop serves one direction.",
+        "fr": "L'identifiant d'un arrêt de bus ou de tram (chiffres, ex. 359) : affiché sur le panneau de l'arrêt et dans les listes d'arrêts de septa.org. Un arrêt dessert une direction."
+      }
+    },
+    {
+      "key": "bus1_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "bus1_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 359",
+        "fr": "ex. 359"
+      },
+      "required": false
+    },
+    {
+      "key": "bus1_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated (e.g. 17, 33). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 17, 33). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 17",
+        "fr": "ex. 17"
+      },
+      "required": false
+    },
+    {
+      "key": "bus2",
+      "type": "section",
+      "label": {
+        "en": "Bus or trolley stop 2",
+        "fr": "Arrêt de bus ou de tram 2"
+      }
+    },
+    {
+      "key": "bus2_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "bus2_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 359",
+        "fr": "ex. 359"
+      },
+      "required": false
+    },
+    {
+      "key": "bus2_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated (e.g. 17, 33). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 17, 33). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 17",
+        "fr": "ex. 17"
+      },
+      "required": false
+    },
+    {
+      "key": "bus3",
+      "type": "section",
+      "label": {
+        "en": "Bus or trolley stop 3",
+        "fr": "Arrêt de bus ou de tram 3"
+      }
+    },
+    {
+      "key": "bus3_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "bus3_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 359",
+        "fr": "ex. 359"
+      },
+      "required": false
+    },
+    {
+      "key": "bus3_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated (e.g. 17, 33). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 17, 33). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 17",
+        "fr": "ex. 17"
+      },
+      "required": false
+    },
+    {
+      "key": "bus4",
+      "type": "section",
+      "label": {
+        "en": "Bus or trolley stop 4",
+        "fr": "Arrêt de bus ou de tram 4"
+      }
+    },
+    {
+      "key": "bus4_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Home stop",
+        "fr": "ex. Arrêt maison"
+      },
+      "required": false
+    },
+    {
+      "key": "bus4_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 359",
+        "fr": "ex. 359"
+      },
+      "required": false
+    },
+    {
+      "key": "bus4_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated (e.g. 17, 33). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules (ex. 17, 33). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. 17",
+        "fr": "ex. 17"
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test",
+      "label": {
+        "en": "Show the last read",
+        "fr": "Voir la dernière lecture"
+      },
+      "description": {
+        "en": "Shows what the last read of each station and stop gave. It never reads SEPTA (the reads keep their own pace).",
+        "fr": "Montre ce qu'a donné la dernière lecture de chaque gare et arrêt. Ne lit jamais SEPTA (les lectures gardent leur propre rythme)."
+      },
+      "timeout_seconds": 15
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "new_alert",
+      "label": {
+        "en": "New alert at a station or stop",
+        "fr": "Nouvelle alerte à une gare ou un arrêt"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "An alert, detour or advisory of a watched line appears for the first time (the first read only learns what is there).",
+        "fr": "Une alerte, une déviation ou un avis d'une ligne suivie apparaît pour la première fois (la première lecture apprend seulement ce qui existe)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Station or stop",
+            "fr": "Gare ou arrêt"
+          },
+          "required": true
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "kind",
+          "type": "select",
+          "label": {
+            "en": "Kind",
+            "fr": "Type"
+          },
+          "required": false,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "alert",
+              "label": {
+                "en": "Alert",
+                "fr": "Alerte"
+              }
+            },
+            {
+              "value": "suspended",
+              "label": {
+                "en": "Service suspended",
+                "fr": "Service suspendu"
+              }
+            },
+            {
+              "value": "detour",
+              "label": {
+                "en": "Detour",
+                "fr": "Déviation"
+              }
+            },
+            {
+              "value": "advisory",
+              "label": {
+                "en": "Advisory",
+                "fr": "Avis"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "text",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Text",
+            "fr": "Texte"
+          }
+        },
+        {
+          "key": "route",
+          "type": "string",
+          "label": {
+            "en": "Line or route",
+            "fr": "Ligne"
+          }
+        },
+        {
+          "key": "kind",
+          "type": "string",
+          "label": {
+            "en": "Kind",
+            "fr": "Type"
+          }
+        },
+        {
+          "key": "alert_id",
+          "type": "string",
+          "label": {
+            "en": "Notice id",
+            "fr": "Identifiant de l'avis"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

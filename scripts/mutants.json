@@ -1,0 +1,278 @@
+[
+  {
+    "name": "request gap ignored",
+    "file": "src/app.js",
+    "from": "this.lastRequestMono + REQUEST_GAP - this.monotonic()",
+    "to": "this.lastRequestMono - this.monotonic()"
+  },
+  {
+    "name": "unknown id pauses the endpoint",
+    "file": "src/app.js",
+    "from": "isUnknownId(result.json)",
+    "to": "false"
+  },
+  {
+    "name": "no pause on 429/5xx",
+    "file": "src/app.js",
+    "from": "      this.startPause(service, result);\n",
+    "to": ""
+  },
+  {
+    "name": "Retry-After ignored",
+    "file": "src/app.js",
+    "from": "result.retryAfter > duration",
+    "to": "false"
+  },
+  {
+    "name": "pause not bounded to 6 h",
+    "file": "src/app.js",
+    "from": "Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, duration))",
+    "to": "Math.max(PAUSE_MIN, duration)"
+  },
+  {
+    "name": "5xx pause not doubled",
+    "file": "src/app.js",
+    "from": "PAUSE_5XX_FIRST * 2 ** (pause.level5xx - 1)",
+    "to": "PAUSE_5XX_FIRST"
+  },
+  {
+    "name": "pause of /data not restored",
+    "file": "src/app.js",
+    "from": "        this.pauseUntilMono[service] = until;\n",
+    "to": ""
+  },
+  {
+    "name": "answer does not end the pause",
+    "file": "src/app.js",
+    "from": "    this.pauseUntilMono[service] = null;\n    delete this.persisted.pause[service];\n",
+    "to": "    this.pauseUntilMono[service] = null;\n"
+  },
+  {
+    "name": "clock skew not checked",
+    "file": "src/app.js",
+    "from": "Math.abs(skew) > CLOCK_SKEW",
+    "to": "false"
+  },
+  {
+    "name": "answer without Date used",
+    "file": "src/app.js",
+    "from": "    if (at === null || at === undefined) return { kind: 'no_date' };\n",
+    "to": ""
+  },
+  {
+    "name": "unknown id asked every round",
+    "file": "src/app.js",
+    "from": "mono - entry.mono < MISSING_RETRY - ALERTS_SLACK",
+    "to": "false"
+  },
+  {
+    "name": "restart reads at once (/data)",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, last + this.interval - wall);",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "unknown /data reads at once",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "future attempt believed",
+    "file": "src/app.js",
+    "from": "else if (isTime(last) && last > this.now()) {",
+    "to": "else if (false) {"
+  },
+  {
+    "name": "attempt time not saved before the round",
+    "file": "src/app.js",
+    "from": "    this.persisted.lastAttemptAt = this.now();\n",
+    "to": ""
+  },
+  {
+    "name": "unchanged configuration reads at once",
+    "file": "src/app.js",
+    "from": "    if (!changed) {\n",
+    "to": "    if (false) {\n"
+  },
+  {
+    "name": "reconnection reads at once",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, this.lastAttemptMono + this.interval - mono);",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "timetable never too old",
+    "file": "src/app.js",
+    "from": "    if (mono - kept.readMono >= SCHEDULE_MAX_AGE) return true;\n",
+    "to": ""
+  },
+  {
+    "name": "timetable used up not read again",
+    "file": "src/app.js",
+    "from": "return kept.size >= 2 && ahead < 2;",
+    "to": "return false;"
+  },
+  {
+    "name": "timetable read every round",
+    "file": "src/app.js",
+    "from": "    if (!kept) return true;\n",
+    "to": "    return true;\n"
+  },
+  {
+    "name": "vehicle routes not bounded",
+    "file": "src/app.js",
+    "from": "routes.slice(0, VEHICLE_ROUTES_MAX)",
+    "to": "routes"
+  },
+  {
+    "name": "vehicles of far trips read",
+    "file": "src/app.js",
+    "from": "trip.time > wall + HOUR",
+    "to": "false"
+  },
+  {
+    "name": "alerts read every round",
+    "file": "src/app.js",
+    "from": "this.alertsDue = { dueMono: start + ALERTS_INTERVAL, level: 0, failure: null };",
+    "to": "this.alertsDue = null;"
+  },
+  {
+    "name": "alerts retry not spaced out",
+    "file": "src/app.js",
+    "from": "Math.min(ALERTS_INTERVAL * 2 ** (level - 1), ALERTS_RETRY_MAX)",
+    "to": "0"
+  },
+  {
+    "name": "first alerts read announces",
+    "file": "src/app.js",
+    "from": "const fresh = baseline ? [] :",
+    "to": "const fresh = false ? [] :"
+  },
+  {
+    "name": "seen notices announced again",
+    "file": "src/app.js",
+    "from": "notices.filter((n) => seen[n.id] === undefined)",
+    "to": "notices"
+  },
+  {
+    "name": "old timetable used forever",
+    "file": "src/app.js",
+    "from": "mono - kept.readMono > SCHEDULE_KEEP",
+    "to": "false"
+  },
+  {
+    "name": "old alerts used forever",
+    "file": "src/app.js",
+    "from": "mono - this.alerts.readMono <= ALERTS_KEEP",
+    "to": "true"
+  },
+  {
+    "name": "unknown stop keeps its timetable",
+    "file": "src/app.js",
+    "from": "          this.schedules.delete(key);\n",
+    "to": ""
+  },
+  {
+    "name": "unreadable /data overwritten",
+    "file": "src/app.js",
+    "from": "if (!this.loaded || this.storeStatus === 'unreadable') return false;",
+    "to": "if (!this.loaded) return false;"
+  },
+  {
+    "name": "readable /data not merged",
+    "file": "src/app.js",
+    "from": "      this.adopt(persisted);\n",
+    "to": ""
+  },
+  {
+    "name": "merge loses the later attempt",
+    "file": "src/app.js",
+    "from": "      file.lastAttemptAt = mem.lastAttemptAt;\n",
+    "to": ""
+  },
+  {
+    "name": "stop leaves timers",
+    "file": "src/app.js",
+    "from": "    this.gen += 1;\n    this.cancelTimers();\n    await this.persist();\n",
+    "to": "    this.gen += 1;\n    await this.persist();\n"
+  },
+  {
+    "name": "getConfig retry not spaced out",
+    "file": "src/app.js",
+    "from": "delay = Math.min(delay * 2, CONFIG_RETRY_MAX);",
+    "to": "delay = CONFIG_RETRY_FIRST;"
+  },
+  {
+    "name": "body read past the bound",
+    "file": "src/septa.js",
+    "from": "    if (size > max) {\n",
+    "to": "    if (false) {\n"
+  },
+  {
+    "name": "Content-Length ignored",
+    "file": "src/septa.js",
+    "from": "declared > MAX_BODY_BYTES",
+    "to": "false"
+  },
+  {
+    "name": "redirects followed",
+    "file": "src/septa.js",
+    "from": "redirect: 'error',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "canceled train kept",
+    "file": "src/septa.js",
+    "from": "canceled: /cancel/i.test(text)",
+    "to": "canceled: false"
+  },
+  {
+    "name": "absurd delay believed",
+    "file": "src/septa.js",
+    "from": "item.late <= LATE_MAX",
+    "to": "true"
+  },
+  {
+    "name": "unreadable train skipped",
+    "file": "src/septa.js",
+    "from": "if (!train) return { ok: false, kind: 'unreadable' };",
+    "to": "if (!train) continue;"
+  },
+  {
+    "name": "list length not bounded",
+    "file": "src/septa.js",
+    "from": "value.length > MAX_ITEMS",
+    "to": "false"
+  },
+  {
+    "name": "stale vehicle position used",
+    "file": "src/watch.js",
+    "from": "Math.abs(answerAt - v.at) > VEHICLE_STALE",
+    "to": "false"
+  },
+  {
+    "name": "canceled train counted",
+    "file": "src/watch.js",
+    "from": "    if (train.canceled) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "interval below 60 s accepted",
+    "file": "src/config.js",
+    "from": "readInteger(source.refresh_seconds, REFRESH_MIN, REFRESH_MAX, null)",
+    "to": "readInteger(source.refresh_seconds, 1, REFRESH_MAX, null)"
+  },
+  {
+    "name": "control byte in a name",
+    "file": "src/config.js",
+    "from": "  if (typeof value !== 'string' || CONTROL.test(value)) return undefined;\n",
+    "to": "  if (typeof value !== 'string') return undefined;\n"
+  },
+  {
+    "name": "state file size not bounded",
+    "file": "src/store.js",
+    "from": "if (size > MAX_STATE_BYTES) return { status: 'unreadable', data: {} };",
+    "to": ""
+  }
+]
