@@ -111,7 +111,8 @@ kind and an id. A notice is identified by its text: a notice whose text
 changes is a new one. The notices already seen are kept in /data for 7 days
 (500 at most per station or stop). The trigger fires only once /data holds
 the notice: when /data cannot be written, it waits for the next read of the
-alerts, so a restart never fires it twice.
+alerts, so a restart never fires it twice. When /data cannot be read at all,
+the integration runs from memory and the trigger fires from memory.
 
 The counters suit the classic triggers too: "Departures (30 min)" equal to 0,
 "Alerts, detours, advisories" above 0.
@@ -124,7 +125,8 @@ departures endpoint of the API covers the Regional Rail only).
 
 ## Data and license
 
-The data comes from the SEPTA open API (`www3.septa.org/api`). Its developer
-page offers it free of charge, as is and without warranty, revocable at any
-time, without use of the SEPTA marks. SEPTA may change or stop this API at
-any time.
+The data comes from the SEPTA open API (`www3.septa.org/api`), published
+without key or account. SEPTA's developer page states no specific terms for
+this API; its written agreement covers the GTFS data (free, as is, revocable,
+no use of the SEPTA marks), and this integration follows the same rules out of
+caution. SEPTA may change or stop this API at any time.

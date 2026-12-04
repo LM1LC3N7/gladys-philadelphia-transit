@@ -122,7 +122,9 @@ ligne, le type et un identifiant. Un avis est reconnu à son texte : un avis
 dont le texte change est un nouvel avis. Les avis déjà vus sont gardés dans
 /data 7 jours (500 au plus par gare ou arrêt). Le déclencheur ne part qu'une
 fois l'avis écrit dans /data : si /data ne peut pas être écrit, il attend la
-lecture suivante des alertes, et un redémarrage ne le relance jamais.
+lecture suivante des alertes, et un redémarrage ne le relance jamais. Si /data
+ne peut pas du tout être lu, l'intégration tourne en mémoire et le déclencheur
+part depuis la mémoire.
 
 Les compteurs servent aussi aux déclencheurs classiques : « Départs (30 min) »
 égal à 0, « Alertes, déviations, avis » au-dessus de 0.
@@ -136,7 +138,9 @@ Rail).
 
 ## Données et licence
 
-Les données viennent de l'API ouverte de SEPTA (`www3.septa.org/api`). Sa
-page développeurs l'offre gratuitement, telle quelle et sans garantie,
-révocable à tout moment, sans usage des marques de SEPTA. SEPTA peut changer
-ou arrêter cette API à tout moment.
+Les données viennent de l'API ouverte de SEPTA (`www3.septa.org/api`), publiée
+sans clé ni compte. La page développeurs de SEPTA ne donne pas de conditions
+propres à cette API ; son accord écrit vise les données GTFS (gratuites, telles
+quelles, révocables, sans usage des marques de SEPTA), et cette intégration en
+suit les règles par prudence. SEPTA peut changer ou arrêter cette API à tout
+moment.

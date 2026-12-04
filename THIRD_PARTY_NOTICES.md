@@ -6,12 +6,12 @@ The integration reads, at run time, four endpoints of the SEPTA open API (`https
 the official Swagger specification "SEPTA Developers" 1.0.2, `https://api.septa.org/apidoc.json`, read on
 2026-12-04): `Arrivals`, `BusSchedules`, `TransitView` and `Alerts`. No key and no account are needed.
 
-Conditions of the SEPTA developer page for this API (https://www3.septa.org/developer/, read on 2026-12-04), and
-only those: the API is offered free of charge; SEPTA may change, stop or revoke it at any time (revocable); it is
-provided as is, without warranty; SEPTA's trademarks are not to be used. Accordingly: the integration is unofficial
-and not affiliated with SEPTA, its name and cover carry no SEPTA mark, logo nor colors, it is free and
-non-commercial, and each user reads the API from their own Gladys. The SEPTA data read at run time is not covered by
-the Apache License of this repository.
+Conditions: the SEPTA developer page (https://www3.septa.org/developer/, read on 2026-12-04) publishes this API
+openly, without key or account, but states no specific terms for it. Its written agreement covers the Trip Planning
+Data in GTFS (free of charge, revocable, as is without warranty, no use of the SEPTA marks, indemnification). This
+integration follows the same rules out of caution: it is unofficial and not affiliated with SEPTA, its name and cover
+carry no SEPTA mark, logo nor colors, it is free and non-commercial, and each user reads the API from their own
+Gladys. The SEPTA data read at run time is not covered by the Apache License of this repository.
 
 No SEPTA data is kept in this repository: the files of `test/fixtures/` are synthetic, written from the Swagger
 specification and the shapes of the answers, with invented values (stations, trips, vehicles, texts). They serve the
