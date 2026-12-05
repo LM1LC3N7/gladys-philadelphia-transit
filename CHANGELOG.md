@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-05
+
 ### Added
 
 - The next Regional Rail trains (real time, with their delay and track) at up
@@ -44,3 +46,6 @@ the notes of the version's GitHub Release.
 
 - `ws` 8.23.1 in the lock (GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded pong replies; dependency of the
   integration SDK).
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-philadelphia-transit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-philadelphia-transit/releases/tag/v0.1.1
