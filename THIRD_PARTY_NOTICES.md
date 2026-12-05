@@ -8,7 +8,7 @@ the official Swagger specification "SEPTA Developers" 1.0.2, `https://api.septa.
 
 Conditions: the SEPTA developer page (https://www3.septa.org/developer/, read on 2026-12-04) publishes this API
 openly, without key or account, but states no specific terms for it. Its written agreement covers the Trip Planning
-Data in GTFS (free of charge, revocable, as is without warranty, no use of the SEPTA marks, indemnification). This
+Data in GTFS (free of charge, revocable, as is without warranty, no use of the SEPTA trademarks, indemnification). This
 integration follows the same rules out of caution: it is unofficial and not affiliated with SEPTA, its name and cover
 carry no SEPTA mark, logo nor colors, it is free and non-commercial, and each user reads the API from their own
 Gladys. The SEPTA data read at run time is not covered by the Apache License of this repository.
