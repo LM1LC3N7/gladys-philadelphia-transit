@@ -1,6 +1,6 @@
 {
   "name": "gladys-philadelphia-transit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Unofficial Philadelphia transit integration for Gladys Assistant: next Regional Rail trains, buses and trolleys at your stops, delays and alerts, from the keyless SEPTA open API.",
   "type": "module",
