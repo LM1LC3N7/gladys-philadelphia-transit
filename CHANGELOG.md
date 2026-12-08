@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Trademark notice added: SEPTA and its logo (no logo on the cover, as before)
+
 ## [0.1.1] - 2026-12-05
 
 ### Added

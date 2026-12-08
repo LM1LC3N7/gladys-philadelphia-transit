@@ -12,6 +12,8 @@ warranty: check septa.org or the station signs before you travel. It was
 **never tested on a real Gladys** installation by its author; the SEPTA API
 itself was read live while it was written (December 2026).
 
+SEPTA and its logo are trademarks of the Southeastern Pennsylvania Transportation Authority (SEPTA). This integration is unofficial and is not affiliated with, endorsed or sponsored by SEPTA.
+
 ## Get started
 
 1. **Find what to watch.**

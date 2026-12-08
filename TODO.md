@@ -24,6 +24,7 @@
 
 ## Decisions
 
+- Logo/trademark (2026-12-08): no logo (decided in batch 28: SEPTA reserves its marks, https://www3.septa.org/developer/ licence text, read 2026-12-04, and the cover carries no SEPTA mark); trademark notice added to README, docs and notices; owner SEPTA read as 'Copyright SEPTA' in the footer of https://www.septa.org/.
 - **Version 0.1.0** set by hand in package.json, package-lock.json, the manifest and its `docker_image`
   (`ghcr.io/lm1lc3n7/gladys-philadelphia-transit:0.1.0`). The User-Agent reads the version from package.json.
 - **SDK `^0.16.1`**, the latest published (npm registry, 2026-12-02): nothing new needed for a read-only device

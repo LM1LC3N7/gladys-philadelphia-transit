@@ -21,6 +21,8 @@ author; the SEPTA API was read live while it was written.
   server errors (`Retry-After` kept), not sooner than the interval after a
   restart.
 
+SEPTA and its logo are trademarks of the Southeastern Pennsylvania Transportation Authority (SEPTA). This integration is unofficial and is not affiliated with, endorsed or sponsored by SEPTA.
+
 ## Development
 
 ```bash

@@ -13,6 +13,8 @@ panneaux des gares avant de partir. Elle n'a **jamais été testée sur un vrai
 Gladys** par son auteur ; l'API de SEPTA elle-même a été lue en direct
 pendant son écriture (décembre 2026).
 
+SEPTA et son logo sont des marques de la Southeastern Pennsylvania Transportation Authority (SEPTA). Cette intégration est non officielle, sans lien avec SEPTA ni approuvée par SEPTA.
+
 ## Démarrer
 
 1. **Choisir quoi suivre.**
